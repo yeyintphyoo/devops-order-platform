@@ -1,13 +1,16 @@
 """RabbitMQ consumer worker for order.created events."""
 
+import json
+import logging
+import os
 import signal
 import threading
 
-import json
-import logging
-
 import pika
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 
 from .consumer import process_order_created_event
 from .database import SessionLocal
@@ -19,7 +22,13 @@ from .messaging import (
     publish_retry_event,
 )
 from .schemas import OrderCreatedEvent
-from sqlalchemy.exc import SQLAlchemyError
+
+from .logging_config import configure_json_logging
+
+from .tracing import (
+    configure_tracing,
+    extract_trace_context,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -28,6 +37,7 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
+tracer = trace.get_tracer(__name__)
 
 # Shared shutdown flag for graceful termination
 shutdown_requested = threading.Event()
@@ -45,7 +55,7 @@ def get_retry_count(properties) -> int:
     return retry_count
 
 
-def handle_message(channel, method, properties, body):
+def process_message(channel, method, properties, body):
     """Process one message with idempotency and bounded retries."""
 
     delivery_tag = method.delivery_tag
@@ -137,15 +147,36 @@ def handle_message(channel, method, properties, body):
 
     if processed:
         logger.info(
-            "Order event processed event_id=%s order_id=%s",
-            event.event_id,
-            event.order_id,
+            "Order event processed",
+            extra={
+                "event_id": str(event.event_id),
+                "order_id": event.order_id,
+            },
         )
     else:
         logger.info(
             "Duplicate event acknowledged event_id=%s",
             event.event_id,
         )
+
+
+def handle_message(channel, method, properties, body):
+    """Create a consumer span and process the RabbitMQ message."""
+
+    headers = properties.headers or {}
+    parent_context = extract_trace_context(headers)
+
+    with tracer.start_as_current_span(
+        "order.process",
+        context=parent_context,
+        kind=SpanKind.CONSUMER,
+        attributes={
+            "messaging.system": "rabbitmq",
+            "messaging.destination.name": ORDER_EVENTS_QUEUE,
+            "messaging.operation.name": "process",
+        },
+    ):
+        return process_message(channel, method, properties, body)
 
 
 def handle_shutdown_signal(signum, frame):
@@ -155,6 +186,15 @@ def handle_shutdown_signal(signum, frame):
 
 def main():
     """Start the RabbitMQ consumer."""
+    # Initialize OpenTelemetry for this consumer process.
+    configure_tracing(
+        service_name=os.getenv(
+            "OTEL_SERVICE_NAME",
+            "devops-order-consumer",
+        )
+    )
+
+    configure_json_logging()
 
     connection = None
     shutdown_requested.clear()

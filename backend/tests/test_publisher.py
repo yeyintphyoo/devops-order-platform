@@ -17,6 +17,8 @@ def make_event(event_id="event-123"):
     return SimpleNamespace(
         event_id=event_id,
         event_type="order.created",
+        aggregate_type="order",
+        aggregate_id=123,
         payload={"event_type": "order.created", "order_id": 123},
     )
 

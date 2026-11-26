@@ -7,6 +7,7 @@ from typing import Any
 
 import pika
 from pika.exceptions import AMQPError
+from opentelemetry.propagate import inject
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +66,12 @@ def publish_order_event(
     """Publish a persistent JSON event and wait for broker confirmation."""
     connection = None
 
+    # Prepare RabbitMQ message headers.
+    trace_headers = {}
+
+    # Inject the currently active producer span context.
+    inject(trace_headers)
+
     try:
         parameters = _connection_parameters()
         connection = pika.BlockingConnection(parameters)
@@ -104,6 +111,7 @@ def publish_order_event(
                 delivery_mode=2,
                 message_id=event.get("event_id"),
                 type=event.get("event_type", "order.created"),
+                headers=trace_headers,  # OpenTelemetry trace context
             ),
             mandatory=True,
         )

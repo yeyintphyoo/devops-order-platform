@@ -5,6 +5,14 @@ import os
 import signal
 import threading
 
+from .logging_config import configure_json_logging
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind
+from .tracing import (
+    configure_tracing,
+    extract_trace_context,
+)
+
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
@@ -17,6 +25,8 @@ from .outbox import (
 )
 
 logger = logging.getLogger(__name__)
+
+tracer = trace.get_tracer(__name__)
 
 POLL_INTERVAL_SECONDS = float(os.getenv("OUTBOX_POLL_INTERVAL_SECONDS", "5"))
 BATCH_SIZE = int(os.getenv("OUTBOX_BATCH_SIZE", "5"))
@@ -42,6 +52,7 @@ def process_outbox_batch(
     publisher_id: str,
 ) -> int:
     """Claim and process one batch of pending outbox events."""
+
     events = claim_outbox_events(
         db=db,
         publisher_id=publisher_id,
@@ -60,59 +71,86 @@ def process_outbox_batch(
     processed = 0
 
     for event in events:
-        try:
-            publish_order_event(
-                event=event.payload,
-                routing_key=event.event_type,
-            )
+        trace_headers = event.payload.get("trace_context", {})
 
-            marked = mark_event_published(
-                db=db,
-                event_id=event.event_id,
-                publisher_id=publisher_id,
-            )
+        if not isinstance(trace_headers, dict):
+            trace_headers = {}
 
-            if marked:
-                logger.info(
-                    "Outbox event published event_id=%s event_type=%s",
-                    event.event_id,
-                    event.event_type,
-                )
-                processed += 1
-            else:
-                logger.warning(
-                    "Could not mark event as published; "
-                    "publisher no longer owns its lease event_id=%s",
-                    event.event_id,
-                )
+        parent_context = extract_trace_context(trace_headers)
 
-        except Exception as exc:
-            logger.exception(
-                "Failed to process outbox event event_id=%s",
-                event.event_id,
-            )
-
+        with tracer.start_as_current_span(
+            "outbox.publish",
+            context=parent_context,
+            kind=SpanKind.PRODUCER,
+            attributes={
+                "messaging.system": "rabbitmq",
+                "messaging.destination.name": "order.events",
+                "messaging.operation.name": "publish",
+                "messaging.message.id": event.event_id,
+            },
+        ):
             try:
-                recorded = record_publish_failure(
+                publish_order_event(
+                    event=event.payload,
+                    routing_key=event.event_type,
+                )
+
+                marked = mark_event_published(
                     db=db,
                     event_id=event.event_id,
                     publisher_id=publisher_id,
-                    error=str(exc),
-                    max_retry_seconds=MAX_RETRY_SECONDS,
                 )
 
-                if not recorded:
+                if marked:
+                    logger.info(
+                        "Outbox event published",
+                        extra={
+                            "event_id": str(event.event_id),
+                            "event_type": event.event_type,
+                            "aggregate_type": event.aggregate_type,
+                            "aggregate_id": event.aggregate_id,
+                            "order_id": (
+                                event.aggregate_id
+                                if event.aggregate_type == "order"
+                                else None
+                            ),
+                        },
+                    )
+                    processed += 1
+                else:
                     logger.warning(
-                        "Could not record failure; "
+                        "Could not mark event as published; "
                         "publisher no longer owns its lease event_id=%s",
                         event.event_id,
                     )
 
-            except Exception:
+            except Exception as exc:
                 logger.exception(
-                    "Could not record outbox failure event_id=%s",
+                    "Failed to process outbox event event_id=%s",
                     event.event_id,
                 )
+
+                try:
+                    recorded = record_publish_failure(
+                        db=db,
+                        event_id=event.event_id,
+                        publisher_id=publisher_id,
+                        error=str(exc),
+                        max_retry_seconds=MAX_RETRY_SECONDS,
+                    )
+
+                    if not recorded:
+                        logger.warning(
+                            "Could not record failure; "
+                            "publisher no longer owns its lease event_id=%s",
+                            event.event_id,
+                        )
+
+                except Exception:
+                    logger.exception(
+                        "Could not record outbox failure event_id=%s",
+                        event.event_id,
+                    )
 
     return processed
 
@@ -155,6 +193,15 @@ def main() -> None:
         level=os.getenv("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
+
+    configure_tracing(
+        service_name=os.getenv(
+            "OTEL_SERVICE_NAME",
+            "devops-order-publisher",
+        )
+    )
+
+    configure_json_logging()
 
     stop_event = threading.Event()
 

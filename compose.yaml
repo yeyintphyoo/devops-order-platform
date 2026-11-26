@@ -92,6 +92,8 @@ services:
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}
       RABBITMQ_VHOST: /
+      OTEL_SERVICE_NAME: devops-order-api
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "127.0.0.1:8000:8000"
     networks:
@@ -136,6 +138,9 @@ services:
       OUTBOX_BATCH_SIZE: "5"
       OUTBOX_LOCK_SECONDS: "120"
       OUTBOX_MAX_RETRY_SECONDS: "300"
+      OTEL_SERVICE_NAME: devops-order-publisher
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+
     networks:
       - order-platform
     depends_on:
@@ -167,6 +172,8 @@ services:
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}
       RABBITMQ_VHOST: /
+      OTEL_SERVICE_NAME: devops-order-consumer
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
 
     networks:
       - order-platform
@@ -275,12 +282,85 @@ services:
       retries: 3
       start_period: 10s
 
+  loki:
+    image: grafana/loki:3.6.3
+    container_name: devops-order-loki
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/loki/config.yaml
+    volumes:
+      - ./logging/loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki_storage:/loki
+    networks:
+      - order-platform
+    healthcheck:
+      test:
+        - CMD
+        - /usr/bin/loki
+        - -version
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  alloy:
+    image: grafana/alloy:v1.11.0
+    container_name: devops-order-alloy
+    restart: unless-stopped
+
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+    volumes:
+      - ./logging/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_storage:/var/lib/alloy/data
+    networks:
+      - order-platform
+    depends_on:
+      - loki
+    security_opt:
+      - no-new-privileges:true
+
+  tempo:
+    image: grafana/tempo:2.9.0
+    container_name: devops-order-tempo
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/tempo/config.yaml
+    volumes:
+      - ./tracing/tempo/config.yaml:/etc/tempo/config.yaml:ro
+      - tempo_storage:/var/tempo
+    networks:
+      - order-platform
+    security_opt:
+      - no-new-privileges:true
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.143.0
+    container_name: devops-order-otel-collector
+    restart: unless-stopped
+    command:
+      - --config=/etc/otelcol-contrib/config.yaml
+    volumes:
+      - ./tracing/otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks:
+      - order-platform
+    depends_on:
+      - tempo
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   postgres_data:
   prometheus_storage:
   grafana_storage:
   redis_storage:
   rabbitmq_storage:
+  loki_storage:
+  alloy_storage:
+  tempo_storage:
 
 networks:
   order-platform:
