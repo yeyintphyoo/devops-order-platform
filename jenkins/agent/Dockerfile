@@ -17,6 +17,12 @@ COPY --from=buildkit /usr/bin/buildctl /usr/local/bin/buildctl
 # Install Trivy vulnerability scanner
 COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
 
+# Install Skopeo for container registry operations
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        skopeo=1.18.0+ds1-1+b5 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Configure shared Python installation directory
 ENV UV_PYTHON_INSTALL_DIR=/opt/python
 ENV UV_PYTHON_BIN_DIR=/usr/local/bin
@@ -25,9 +31,10 @@ ENV UV_PYTHON_BIN_DIR=/usr/local/bin
 RUN uv python install 3.12 --default \
     && python3.12 --version
 
-# Verify BuildKit client
+# Verify installed build and security tools
 RUN buildctl --version \
-    && trivy --version
+    && trivy --version \
+    && skopeo --version
 
 # Return to non-root Jenkins user
 USER jenkins

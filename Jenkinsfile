@@ -24,6 +24,9 @@ pipeline {
         IMAGE_ARCHIVE = 'backend-image.tar'
 
         TRIVY_CACHE_DIR = '/home/jenkins/agent/.cache/trivy'
+
+        GHCR_REGISTRY = 'ghcr.io'
+        GHCR_IMAGE = 'ghcr.io/yeyintphyoo/devops-order-platform'
     }
 
     stages {
@@ -160,11 +163,70 @@ pipeline {
                 '''
             }
         }
+
+        stage('Publish Container Image to GHCR') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'ghcr-credentials',
+                        usernameVariable: 'GHCR_USERNAME',
+                        passwordVariable: 'GHCR_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        set -eu
+                        umask 077
+
+                        AUTH_DIR="$(mktemp -d)"
+                        AUTH_FILE="${AUTH_DIR}/auth.json"
+
+                        trap 'rm -rf "$AUTH_DIR"' EXIT
+
+                        TARGET_IMAGE="${GHCR_IMAGE}:jenkins-${IMAGE_TAG}"
+
+                        echo "===== Authenticate to GHCR ====="
+
+                        printf '%s' "$GHCR_TOKEN" | skopeo login \
+                            --authfile "$AUTH_FILE" \
+                            --username "$GHCR_USERNAME" \
+                            --password-stdin \
+                            "$GHCR_REGISTRY"
+
+                        unset GHCR_TOKEN
+
+                        echo "===== Publish Container Image ====="
+
+                        skopeo copy \
+                            --authfile "$AUTH_FILE" \
+                            "docker-archive:${IMAGE_ARCHIVE}" \
+                            "docker://${TARGET_IMAGE}"
+
+                        echo "===== Verify Published Image ====="
+
+                        IMAGE_DIGEST="$(skopeo inspect \
+                            --authfile "$AUTH_FILE" \
+                            --format '{{.Digest}}' \
+                            "docker://${TARGET_IMAGE}")"
+
+                        test -n "$IMAGE_DIGEST"
+
+                        echo "Published image: ${TARGET_IMAGE}"
+                        echo "Published digest: ${IMAGE_DIGEST}"
+
+                        echo "===== GHCR Publishing Completed ====="
+                    '''
+                }
+            }
+        }
+
     }
 
     post {
+
         success {
             echo 'All application and container security quality gates passed.'
+            echo 'Container image successfully published and verified in GHCR.'
         }
 
         failure {

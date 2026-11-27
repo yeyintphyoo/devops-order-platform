@@ -16,7 +16,7 @@ services:
       - jenkins-network
 
   agent:
-    image: devops-order-jenkins-agent:v3
+    image: devops-order-jenkins-agent:v4
     container_name: devops-order-jenkins-agent
     restart: unless-stopped
 
