@@ -16,7 +16,7 @@ services:
       - jenkins-network
 
   agent:
-    image: devops-order-jenkins-agent:v1
+    image: devops-order-jenkins-agent:v3
     container_name: devops-order-jenkins-agent
     restart: unless-stopped
 
@@ -32,11 +32,36 @@ services:
 
     networks:
       - jenkins-network
+      - buildkit-network
+
+  buildkit:
+    image: moby/buildkit:v0.33.0-rootless
+    container_name: devops-order-buildkit
+    restart: unless-stopped
+
+    command:
+      - --addr
+      - tcp://0.0.0.0:1234
+      - --oci-worker-no-process-sandbox
+
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+
+    volumes:
+      - buildkit_cache:/home/user/.local/share/buildkit
+
+    networks:
+      - buildkit-network
 
 networks:
   jenkins-network:
     driver: bridge
 
+  buildkit-network:
+    driver: bridge
+
 volumes:
   jenkins_home:
   jenkins_agent_workspace:
+  buildkit_cache:
