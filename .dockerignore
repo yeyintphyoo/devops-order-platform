@@ -1,0 +1,29 @@
+# Deny all files by default
+**
+
+# Runtime dependency definitions
+!backend/
+!backend/requirements.txt
+
+# Application source
+!backend/app/
+!backend/app/**
+
+# Database migration configuration
+!alembic.ini
+!alembic/
+!alembic/**
+
+# Application Dockerfile
+!backend/Dockerfile
+
+# Exclude sensitive and generated files
+**/__pycache__/
+**/*.py[cod]
+**/.env
+**/.env.*
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.key
+**/*.pem

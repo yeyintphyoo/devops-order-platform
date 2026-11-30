@@ -107,9 +107,9 @@ pipeline {
 
                     buildctl build \
                         --frontend dockerfile.v0 \
-                        --local context=backend \
-                        --local dockerfile=backend \
-                        --opt filename=Dockerfile \
+                        --local context=. \
+                        --local dockerfile=. \
+                        --opt filename=backend/Dockerfile \
                         --opt platform=linux/amd64 \
                         --output "type=docker,name=${IMAGE_NAME}:${IMAGE_TAG},dest=${IMAGE_ARCHIVE}" \
                         --progress plain
