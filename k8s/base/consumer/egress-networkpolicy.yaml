@@ -1,0 +1,52 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: consumer-egress
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: consumer
+    app.kubernetes.io/component: network-security
+    app.kubernetes.io/part-of: devops-order-platform
+
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: consumer
+      app.kubernetes.io/part-of: devops-order-platform
+
+  policyTypes:
+    - Egress
+
+  egress:
+    # PostgreSQL event processing and idempotency
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres
+              app.kubernetes.io/part-of: devops-order-platform
+      ports:
+        - protocol: TCP
+          port: 5432
+
+    # RabbitMQ event consumption and retry publishing
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+              app.kubernetes.io/part-of: devops-order-platform
+      ports:
+        - protocol: TCP
+          port: 5672
+
+    # Cross-namespace distributed tracing
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+              app.kubernetes.io/part-of: devops-order-platform
+      ports:
+        - protocol: TCP
+          port: 4318

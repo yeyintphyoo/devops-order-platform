@@ -1,0 +1,185 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../../base/config
+- ../../../base/network-policies
+- ../../../base/postgres
+- ../../../base/rabbitmq
+- ../../../base/redis
+- ../../../base/migrations
+- ../../../base/rabbitmq-topology
+- ../../../base/backend
+- ../../../base/publisher
+- ../../../base/consumer
+- ../../../base/outbox-exporter
+- ../../../base/gateway
+patches:
+- target:
+    kind: ConfigMap
+  patch: |
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '-20'
+- target:
+    kind: NetworkPolicy
+  patch: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '-20'
+- target:
+    kind: CiliumNetworkPolicy
+  patch: |
+    apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '-20'
+- target:
+    kind: Service
+  patch: |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '-15'
+- target:
+    kind: StatefulSet
+  patch: |
+    apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '-10'
+- target:
+    kind: Job
+  patch: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '-5'
+- target:
+    kind: Deployment
+  patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '0'
+- target:
+    kind: HorizontalPodAutoscaler
+  patch: |
+    apiVersion: autoscaling/v2
+    kind: HorizontalPodAutoscaler
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '5'
+- target:
+    kind: PodDisruptionBudget
+  patch: |
+    apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '5'
+- target:
+    kind: Gateway
+  patch: |
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: Gateway
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '10'
+- target:
+    kind: HTTPRoute
+  patch: |
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: sync-wave-patch
+      annotations:
+        argocd.argoproj.io/sync-wave: '10'
+- target:
+    group: batch
+    version: v1
+    kind: Job
+    name: database-migration
+    namespace: order-platform
+  patch: |
+    - op: remove
+      path: /metadata/annotations/argocd.argoproj.io~1hook
+    - op: remove
+      path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
+- target:
+    group: batch
+    version: v1
+    kind: Job
+    name: rabbitmq-topology-init
+    namespace: order-platform
+  patch: |
+    - op: remove
+      path: /metadata/annotations/argocd.argoproj.io~1hook
+    - op: remove
+      path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
+- target:
+    group: gateway.networking.k8s.io
+    version: v1
+    kind: Gateway
+    name: order-platform-gateway
+    namespace: order-platform
+  path: patches/gateway-local.yaml
+- target:
+    group: gateway.networking.k8s.io
+    version: v1
+    kind: HTTPRoute
+    name: order-platform-route
+    namespace: order-platform
+  path: patches/httproute-local.yaml
+- path: patches/application-release.yaml
+replacements:
+- source:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: backend
+    namespace: order-platform
+    fieldPath: spec.template.spec.containers.[name=backend].image
+  targets:
+  - select:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: publisher
+      namespace: order-platform
+    fieldPaths:
+    - spec.template.spec.containers.[name=publisher].image
+  - select:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: consumer
+      namespace: order-platform
+    fieldPaths:
+    - spec.template.spec.containers.[name=consumer].image
+  - select:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: outbox-exporter
+      namespace: order-platform
+    fieldPaths:
+    - spec.template.spec.containers.[name=outbox-exporter].image

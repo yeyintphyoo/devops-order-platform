@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: order-platform
+
+resources:
+  - job.yaml
+  - egress-networkpolicy.yaml
+
+configMapGenerator:
+  - name: rabbitmq-topology-script
+    files:
+      - topology.py
+    options:
+      labels:
+        app.kubernetes.io/name: rabbitmq-topology-init
+        app.kubernetes.io/component: initialization
+        app.kubernetes.io/part-of: devops-order-platform

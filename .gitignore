@@ -38,3 +38,54 @@ prometheus/prometheus.yml.bak*
 # Prometheus alert and test configuration backups
 prometheus/alerts/*.bak*
 prometheus/tests/*.bak*
+# Python linting cache
+.ruff_cache/
+
+# Kubernetes credentials and local cluster access
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+.kube/
+
+# Private keys and credential containers
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Terraform local runtime and sensitive state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+tfplan.*
+crash.log
+crash.*.log
+
+# Environment-specific Terraform variables
+*.tfvars
+*.tfvars.json
+!*.example.tfvars
+!*.example.tfvars.json
+
+# Ansible execution artifacts
+*.retry
+.vault-password
+.vault-password.txt
+
+# Database backups and dumps
+*.dump
+*.sql.gz
+*.sql.bak
+
+# Local backups and audit artifacts
+*.bak
+*.bak.*
+.audit/
+.audit-reports/
+.local-secrets/
+
+# Local secret scanning reports
+reports/gitleaks/
+reports/secrets/

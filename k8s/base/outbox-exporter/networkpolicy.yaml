@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: outbox-exporter-ingress
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: outbox-exporter
+    app.kubernetes.io/component: network-security
+    app.kubernetes.io/part-of: devops-order-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: outbox-exporter
+      app.kubernetes.io/part-of: devops-order-platform
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              app.kubernetes.io/part-of: devops-order-platform
+      ports:
+        - protocol: TCP
+          port: 9108

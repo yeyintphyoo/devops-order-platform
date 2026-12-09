@@ -1,0 +1,89 @@
+// Discover application Pods running on the local Kubernetes node.
+discovery.kubernetes "pods" {
+  role = "pod"
+
+  namespaces {
+    names = ["order-platform"]
+  }
+
+  selectors {
+    role  = "pod"
+    field = "spec.nodeName=" + sys.env("NODE_NAME")
+  }
+}
+
+// Convert Kubernetes metadata into Loki labels and log file paths.
+discovery.relabel "order_platform" {
+  targets = discovery.kubernetes.pods.targets
+
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_node_name"]
+    target_label  = "node"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    target_label  = "service"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "kubernetes"
+  }
+
+  rule {
+    source_labels = [
+      "__meta_kubernetes_pod_uid",
+      "__meta_kubernetes_pod_container_name",
+    ]
+    separator    = "/"
+    target_label = "__path__"
+    replacement  = "/var/log/pods/*$1/*.log"
+  }
+}
+
+// Discover matching CRI container log files.
+local.file_match "pods" {
+  path_targets = discovery.relabel.order_platform.output
+  sync_period  = "10s"
+}
+
+// Read container log files from the local node.
+loki.source.file "pods" {
+  targets       = local.file_match.pods.targets
+  forward_to    = [loki.process.pods.receiver]
+  tail_from_end = false
+}
+
+// Parse containerd CRI log format.
+loki.process "pods" {
+  stage.cri {}
+
+  stage.label_drop {
+    values = ["filename"]
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// Forward application logs to the Kubernetes Loki Service.
+loki.write "local" {
+  endpoint {
+    url = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
+  }
+}

@@ -1,0 +1,57 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rabbitmq-ingress
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/component: network-security
+    app.kubernetes.io/part-of: devops-order-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+      app.kubernetes.io/part-of: devops-order-platform
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    # AMQP access for messaging workloads
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: devops-order-platform
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - publisher
+                  - consumer
+                  - rabbitmq-topology-init
+      ports:
+        - protocol: TCP
+          port: 5672
+
+    # Management API access for topology initialization
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq-topology-init
+              app.kubernetes.io/part-of: devops-order-platform
+      ports:
+        - protocol: TCP
+          port: 15672
+
+    # Cross-namespace Prometheus metrics collection
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              app.kubernetes.io/part-of: devops-order-platform
+      ports:
+        - protocol: TCP
+          port: 15692

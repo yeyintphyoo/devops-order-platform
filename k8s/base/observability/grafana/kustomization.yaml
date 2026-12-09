@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: observability
+
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - cilium-networkpolicy.yaml
+  - egress-networkpolicy.yaml
+
+configMapGenerator:
+  - name: grafana-datasources
+    files:
+      - provisioning/datasources/datasources.yaml
+
+  - name: grafana-dashboard-providers
+    files:
+      - provisioning/dashboards/providers.yaml
+
+  - name: grafana-dashboards
+    files:
+      - dashboards/application-monitoring.json
+      - dashboards/operations.json
+      - dashboards/transactional-outbox.json
+
+generatorOptions:
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/component: monitoring
+    app.kubernetes.io/part-of: devops-order-platform

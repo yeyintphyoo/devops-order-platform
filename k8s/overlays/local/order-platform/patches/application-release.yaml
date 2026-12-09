@@ -1,0 +1,11 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: order-platform
+spec:
+  template:
+    spec:
+      containers:
+      - name: backend
+        image: ghcr.io/yeyintphyoo/devops-order-platform@sha256:676fb36c195bd1b6951a35639e44cda471e631bd4e0b73bfade5b89a1dfaa552

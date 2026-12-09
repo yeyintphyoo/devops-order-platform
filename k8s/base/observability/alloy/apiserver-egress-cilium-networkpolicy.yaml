@@ -1,0 +1,21 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alloy-apiserver-egress
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: alloy
+    app.kubernetes.io/component: network-security
+    app.kubernetes.io/part-of: devops-order-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      "k8s:app.kubernetes.io/name": alloy
+      "k8s:app.kubernetes.io/part-of": devops-order-platform
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

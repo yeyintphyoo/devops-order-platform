@@ -2,7 +2,27 @@ name: DevOps Order Platform CI
 
 on:
   push:
+    paths:
+      - 'backend/**'
+      - 'alembic/**'
+      - 'alembic.ini'
+      - 'pyproject.toml'
+      - 'requirements-dev.lock'
+      - 'requirements-dev.txt'
+      - '.dockerignore'
+      - '.github/workflows/ci.yaml'
+
   pull_request:
+    paths:
+      - 'backend/**'
+      - 'alembic/**'
+      - 'alembic.ini'
+      - 'pyproject.toml'
+      - 'requirements-dev.lock'
+      - 'requirements-dev.txt'
+      - '.dockerignore'
+      - '.github/workflows/ci.yaml'
+
   workflow_dispatch:
 
 permissions:

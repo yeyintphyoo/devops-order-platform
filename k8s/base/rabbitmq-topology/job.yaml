@@ -1,0 +1,92 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "-5"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  name: rabbitmq-topology-init
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: rabbitmq-topology-init
+    app.kubernetes.io/component: initialization
+    app.kubernetes.io/part-of: devops-order-platform
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rabbitmq-topology-init
+        app.kubernetes.io/component: initialization
+        app.kubernetes.io/part-of: devops-order-platform
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: topology-init
+          image: ghcr.io/yeyintphyoo/devops-order-platform@sha256:676fb36c195bd1b6951a35639e44cda471e631bd4e0b73bfade5b89a1dfaa552
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - python
+            - /scripts/topology.py
+
+          envFrom:
+            - configMapRef:
+                name: application-config
+
+          env:
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: application-secret
+                  key: RABBITMQ_USER
+
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: application-secret
+                  key: RABBITMQ_PASSWORD
+
+            - name: RABBITMQ_MANAGEMENT_PORT
+              value: "15672"
+
+            - name: OTEL_SDK_DISABLED
+              value: "true"
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+
+          volumeMounts:
+            - name: topology-script
+              mountPath: /scripts
+              readOnly: true
+
+      volumes:
+        - name: topology-script
+          configMap:
+            name: rabbitmq-topology-script
+            defaultMode: 0444

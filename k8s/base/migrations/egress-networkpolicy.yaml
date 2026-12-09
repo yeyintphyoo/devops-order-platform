@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-migration-egress
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: database-migration
+    app.kubernetes.io/component: network-security
+    app.kubernetes.io/part-of: devops-order-platform
+
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: database-migration
+      app.kubernetes.io/part-of: devops-order-platform
+
+  policyTypes:
+    - Egress
+
+  egress:
+    # PostgreSQL schema migration
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres
+              app.kubernetes.io/part-of: devops-order-platform
+      ports:
+        - protocol: TCP
+          port: 5432

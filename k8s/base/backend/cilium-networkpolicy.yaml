@@ -1,0 +1,35 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backend-ingress
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/component: network-security
+    app.kubernetes.io/part-of: devops-order-platform
+
+spec:
+  endpointSelector:
+    matchLabels:
+      "k8s:app.kubernetes.io/name": backend
+      "k8s:app.kubernetes.io/part-of": devops-order-platform
+
+  ingress:
+    # Allow application traffic from Cilium Gateway
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+
+    # Allow cross-namespace Prometheus metrics collection
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": observability
+            "k8s:app.kubernetes.io/name": prometheus
+            "k8s:app.kubernetes.io/part-of": devops-order-platform
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP

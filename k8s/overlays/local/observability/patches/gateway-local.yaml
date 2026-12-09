@@ -1,0 +1,9 @@
+- op: test
+  path: /spec/listeners/0/name
+  value: http
+- op: replace
+  path: /spec/gatewayClassName
+  value: cilium
+- op: replace
+  path: /spec/listeners/0/hostname
+  value: grafana.order.test

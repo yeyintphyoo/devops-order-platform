@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: outbox-exporter
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: outbox-exporter
+    app.kubernetes.io/component: monitoring
+    app.kubernetes.io/part-of: devops-order-platform
+spec:
+  type: ClusterIP
+
+  selector:
+    app.kubernetes.io/name: outbox-exporter
+    app.kubernetes.io/part-of: devops-order-platform
+
+  ports:
+    - name: metrics
+      port: 9108
+      targetPort: metrics
+      protocol: TCP

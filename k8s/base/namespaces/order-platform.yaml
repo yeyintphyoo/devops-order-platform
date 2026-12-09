@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  name: order-platform
+  labels:
+    app.kubernetes.io/part-of: devops-order-platform
+    app.kubernetes.io/component: application

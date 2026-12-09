@@ -1,0 +1,15 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: backend-pdb
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/component: availability
+    app.kubernetes.io/part-of: devops-order-platform
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+      app.kubernetes.io/part-of: devops-order-platform

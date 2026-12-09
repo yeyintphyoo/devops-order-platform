@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+  namespace: order-platform
+  labels:
+    app.kubernetes.io/part-of: devops-order-platform
+    app.kubernetes.io/component: cache
+data:
+  redis.conf: |
+    bind 0.0.0.0
+    protected-mode yes
+    port 6379
+    dir /data
+    save 60 1
+    appendonly yes
