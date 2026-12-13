@@ -1,0 +1,163 @@
+# DevOps Order Platform
+# Local Kubernetes Argo CD configuration
+#
+# Helm chart: 10.20.6
+# Argo CD: v3.6.4
+#
+# Installation ownership: Helm
+# Network policy ownership: Custom Kustomize manifests
+# Helm-generated network policies are intentionally disabled.
+# Availability model: Standard non-HA
+
+global:
+  networkPolicy:
+    create: false
+  image:
+    tag: v3.6.4
+
+crds:
+  install: true
+  keep: true
+
+configs:
+  cm:
+    url: https://localhost:8443
+    admin.enabled: "true"
+    users.anonymous.enabled: "false"
+    application.resourceTrackingMethod: annotation
+
+    # Local interactive accounts
+    accounts.devops-operator: login
+    accounts.developer: login
+    accounts.auditor: login
+
+    # Disable Pod terminal access
+    exec.enabled: "false"
+
+  rbac:
+    policy.default: role:authenticated
+    policy.matchMode: glob
+    scopes: '[groups]'
+
+    policy.csv: |
+      # DevOps Operator
+      p, role:devops-operator, applications, get, platform-bootstrap/*, allow
+      p, role:devops-operator, applications, get, order-platform/*, allow
+      p, role:devops-operator, applications, sync, order-platform/*, allow
+      p, role:devops-operator, applications, get, observability/*, allow
+      p, role:devops-operator, applications, sync, observability/*, allow
+      p, role:devops-operator, logs, get, order-platform/*, allow
+      p, role:devops-operator, logs, get, observability/*, allow
+
+      # Developer
+      p, role:developer, applications, get, order-platform/*, allow
+      p, role:developer, logs, get, order-platform/*, allow
+
+      # Auditor
+      p, role:auditor, applications, get, platform-bootstrap/*, allow
+      p, role:auditor, applications, get, order-platform/*, allow
+      p, role:auditor, applications, get, observability/*, allow
+
+      # Local account role assignments
+      g, devops-operator, role:devops-operator
+      g, developer, role:developer
+      g, auditor, role:auditor
+
+  params:
+    server.insecure: false
+
+controller:
+  networkPolicy:
+    create: false
+  replicas: 1
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+server:
+  networkPolicy:
+    create: false
+  replicas: 1
+
+  service:
+    type: ClusterIP
+
+  ingress:
+    enabled: false
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+repoServer:
+  networkPolicy:
+    create: false
+  replicas: 1
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+redis:
+  networkPolicy:
+    create: false
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+redis-ha:
+  enabled: false
+
+dex:
+  networkPolicy:
+    create: false
+  enabled: false
+
+applicationSet:
+  networkPolicy:
+    create: false
+  replicas: 1
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+notifications:
+  networkPolicy:
+    create: false
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+commitServer:
+  networkPolicy:
+    create: false

@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - default-deny.yaml
+  - allow-dns.yaml
+  - allow-redis-ingress.yaml
+  - allow-redis-egress.yaml
+  - allow-repo-server-ingress.yaml
+  - allow-repo-server-egress.yaml
+  - allow-kube-apiserver.yaml
+  - allow-git-egress.yaml
