@@ -146,8 +146,16 @@ Initial administrator credential rotation has been completed.
 The initial administrator Secret was removed after rotation.
 
 The canonical local server URL is https://localhost:8443.
-The current server certificate is self-issued; trusted TLS
-configuration remains pending.
+The current server certificate is issued by the dedicated
+local Root CA. Trusted browser and CLI access have been
+validated.
+
+Use the canonical localhost endpoint for hostname verification.
+The loopback IP address is not included in the certificate SAN.
+
+Administrative CLI access uses the approved local CA and
+dedicated trusted CLI configuration. Do not bypass failed
+certificate verification using insecure client options.
 
 Local accounts devops-operator, developer and auditor are
 configured with explicit role assignments.
@@ -184,7 +192,10 @@ Current limitations include:
 - IPv6 network isolation has not been independently tested.
 - Wildcard DNS queries remain permitted for Repo Server.
 - FQDN policy does not enforce Git repository paths or TLS SNI.
-- Trusted server TLS configuration remains pending.
+- Certificate renewal and recovery procedures are not yet rehearsed.
+- Encrypted off-host PKI backup remains pending.
+- Certificate expiration monitoring is not yet implemented.
+- Kubernetes Secret encryption at rest has not been verified.
 - Default AppProject restrictions remain pending.
 - Version-tagged rather than digest-pinned container images.
 - No independent container image signature verification.
@@ -204,3 +215,25 @@ for policy inventory, authorization and ownership boundaries.
 
 See [Network Security Acceptance](../../../docs/acceptance/gitops/argocd-network-security.md) for deployment history,
 runtime tests and declarative verification.
+
+## Trusted TLS
+
+The Argo CD management endpoint uses a server certificate
+issued by a dedicated local Root CA.
+
+The approved management endpoint remains https://localhost:8443.
+
+The dedicated argocd-server-tls Secret is managed separately
+from Helm. The Root CA private key remains encrypted and
+outside Kubernetes and Git.
+
+Trusted TLS implementation, client trust validation and
+runtime regression acceptance are documented in
+[Trusted TLS Acceptance](../../../docs/acceptance/gitops/argocd-trusted-tls.md).
+
+Certificate inspection, expiration policy, renewal and
+recovery procedures are documented in the
+[Certificate Lifecycle Runbook](../../../docs/runbooks/gitops/argocd-certificate-lifecycle.md).
+
+The local PKI is restricted to this learning environment.
+It is not a production or organization-wide trust authority.
