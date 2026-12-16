@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform-bootstrap
+  namespace: argocd
+spec:
+  description: Manage approved platform namespace foundations
+
+  sourceRepos:
+    - https://github.com/yeyintphyoo/devops-order-platform.git
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: order-platform
+
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+      name: order-platform
+
+    - group: ''
+      kind: Namespace
+      name: observability
+
+  namespaceResourceBlacklist:
+    - group: '*'
+      kind: '*'

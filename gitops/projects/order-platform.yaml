@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: order-platform
+  namespace: argocd
+spec:
+  description: Manage Order Platform business application workloads
+
+  sourceRepos:
+    - https://github.com/yeyintphyoo/devops-order-platform.git
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: order-platform
+
+  clusterResourceWhitelist: []
+
+  namespaceResourceWhitelist:
+    - group: ''
+      kind: ConfigMap
+
+    - group: ''
+      kind: Service
+
+    - group: apps
+      kind: Deployment
+
+    - group: apps
+      kind: StatefulSet
+
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+
+    - group: batch
+      kind: Job
+
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+
+    - group: policy
+      kind: PodDisruptionBudget

@@ -237,3 +237,16 @@ recovery procedures are documented in the
 
 The local PKI is restricted to this learning environment.
 It is not a production or organization-wide trust authority.
+
+## AppProject Security Boundaries
+
+After establishing Argo CD installation, network security,
+authentication, RBAC, and trusted TLS, dedicated AppProjects
+provide application-level deployment authorization.
+
+- [AppProject configuration](../../projects/README.md)
+- [Security architecture](../../../docs/architecture/appproject-security.md)
+- [Functional acceptance](../../../docs/acceptance/gitops/argocd-appproject-security.md)
+
+Persistent workload Applications are introduced in subsequent
+GitOps implementation phases.

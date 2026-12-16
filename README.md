@@ -360,3 +360,14 @@ The proposed next phase is a Jenkins pipeline for source checkout, dependency in
 ---
 
 **Scope note:** This README records milestone results observed during development. A passing test, successful push, or inactive alert does not independently establish production readiness or guarantee current runtime health.
+
+## GitOps AppProject Security
+
+The platform implements dedicated Argo CD AppProject authorization
+boundaries for namespace bootstrap, business workloads, and
+observability infrastructure.
+
+- [AppProject configuration](gitops/projects/README.md)
+- [AppProject security architecture](docs/architecture/appproject-security.md)
+- [Security acceptance report](docs/acceptance/gitops/argocd-appproject-security.md)
+- [Architecture decision ADR-003](docs/decisions/ADR-003-appproject-security-boundaries.md)

@@ -178,3 +178,17 @@ Future work includes:
 - GitOps security and disaster recovery.
 - AWS infrastructure provisioning with Terraform and Ansible.
 - Cloud-specific Kubernetes deployment configuration.
+
+## AppProject Security Boundaries
+
+Dedicated AppProjects separate namespace bootstrap, business
+workloads, and observability deployment authority.
+
+The default project is restricted.
+
+The observability cross-namespace authorization boundary is
+documented as an explicit architectural limitation.
+
+- [AppProject security architecture](appproject-security.md)
+- [ADR-003](../decisions/ADR-003-appproject-security-boundaries.md)
+- [Functional acceptance](../acceptance/gitops/argocd-appproject-security.md)
