@@ -186,3 +186,20 @@ workload adoption phase before manual synchronization.
 - [Application definitions](../../gitops/applications/README.md)
 - [Application acceptance](../acceptance/gitops/argocd-application-architecture.md)
 - [Registration and adoption decision](../decisions/ADR-004-application-registration-and-adoption.md)
+
+## Existing Workload Adoption
+
+The three persistent Applications have completed workload adoption
+preparation without establishing live Argo CD resource tracking.
+
+The controlled execution sequence is:
+
+1. platform-bootstrap-local: 2 resources.
+2. order-platform-local: 43 resources.
+3. observability-local: 46 resources.
+
+Each Application requires an independent synchronization acceptance
+gate.
+
+- [Workload adoption acceptance](../acceptance/gitops/argocd-workload-adoption.md)
+- [ADR-005: Controlled workload adoption](../decisions/ADR-005-controlled-workload-adoption.md)

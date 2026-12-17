@@ -384,3 +384,13 @@ configuration security validation.
 
 Existing workload adoption and initial synchronization remain
 separate acceptance phases.
+
+## Existing Workload Adoption
+
+The existing Kubernetes workloads have completed controlled
+Argo CD adoption preparation.
+
+- [Workload adoption acceptance](docs/acceptance/gitops/argocd-workload-adoption.md)
+- [ADR-005: Controlled workload adoption](docs/decisions/ADR-005-controlled-workload-adoption.md)
+
+Initial manual synchronization remains a separate acceptance phase.

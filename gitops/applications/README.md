@@ -70,3 +70,16 @@ until the adoption acceptance requirements have been satisfied.
 - [Application architecture](../../docs/architecture/application-architecture.md)
 - [Acceptance report](../../docs/acceptance/gitops/argocd-application-architecture.md)
 - [Registration and adoption decision](../../docs/decisions/ADR-004-application-registration-and-adoption.md)
+
+## Adoption Preparation
+
+All 91 existing desired resources have passed tracking-aware
+client-side apply prediction.
+
+The Applications remain manually synchronized.
+
+Initial synchronization must follow the controlled adoption plan
+and independent acceptance gates.
+
+- [Workload adoption acceptance](../../docs/acceptance/gitops/argocd-workload-adoption.md)
+- [ADR-005: Controlled workload adoption](../../docs/decisions/ADR-005-controlled-workload-adoption.md)

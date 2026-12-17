@@ -210,3 +210,17 @@ or synchronization.
 - [Application architecture](application-architecture.md)
 - [Application acceptance](../acceptance/gitops/argocd-application-architecture.md)
 - [Registration and adoption decision](../decisions/ADR-004-application-registration-and-adoption.md)
+
+## Controlled Existing Workload Adoption
+
+The initial adoption strategy uses sequential manual synchronization
+and client-side apply against an explicitly approved Git revision.
+
+Preparation validated 91 existing resources across the bootstrap,
+order-platform and observability Applications.
+
+Actual synchronization and post-sync runtime preservation require
+separate acceptance.
+
+- [Workload adoption acceptance](../acceptance/gitops/argocd-workload-adoption.md)
+- [ADR-005: Controlled workload adoption](../decisions/ADR-005-controlled-workload-adoption.md)
