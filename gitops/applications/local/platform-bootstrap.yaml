@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-bootstrap-local
+  namespace: argocd
+spec:
+  project: platform-bootstrap
+  source:
+    repoURL: https://github.com/yeyintphyoo/devops-order-platform.git
+    targetRevision: main
+    path: k8s/overlays/local/bootstrap
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: order-platform
+  syncPolicy:
+    syncOptions:
+    - FailOnSharedResource=true

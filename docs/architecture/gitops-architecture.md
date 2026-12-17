@@ -192,3 +192,21 @@ documented as an explicit architectural limitation.
 - [AppProject security architecture](appproject-security.md)
 - [ADR-003](../decisions/ADR-003-appproject-security-boundaries.md)
 - [Functional acceptance](../acceptance/gitops/argocd-appproject-security.md)
+
+## Declarative Application Registration
+
+Three persistent Applications establish separate bootstrap,
+Order Platform and observability reconciliation boundaries.
+
+The Applications track main with manual synchronization and
+FailOnSharedResource=true.
+
+The complete desired inventory contains 91 unique resource
+identities across the three Applications.
+
+Application registration does not initiate workload adoption
+or synchronization.
+
+- [Application architecture](application-architecture.md)
+- [Application acceptance](../acceptance/gitops/argocd-application-architecture.md)
+- [Registration and adoption decision](../decisions/ADR-004-application-registration-and-adoption.md)

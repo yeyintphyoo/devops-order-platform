@@ -9,6 +9,8 @@ from pathlib import Path
 
 import yaml
 
+from validate_argocd import validate_argocd
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -185,6 +187,7 @@ def application_image(resource):
 
 def main():
     identities = set()
+    rendered_overlays = {}
     deployment_images = {}
     jobs = set()
     exceptions = set()
@@ -192,6 +195,7 @@ def main():
 
     for overlay, path in OVERLAYS.items():
         resources = render(path)
+        rendered_overlays[overlay] = resources
 
         require(resources, f"Empty overlay: {overlay}")
 
@@ -297,6 +301,8 @@ def main():
     print("[PASS] Explicit synchronization waves")
     print("[PASS] No rendered Secret resources")
     print("[PASS] GitOps overlay validation completed")
+
+    validate_argocd(ROOT, render, rendered_overlays)
 
 
 if __name__ == "__main__":

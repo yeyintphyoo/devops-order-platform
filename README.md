@@ -371,3 +371,16 @@ observability infrastructure.
 - [AppProject security architecture](docs/architecture/appproject-security.md)
 - [Security acceptance report](docs/acceptance/gitops/argocd-appproject-security.md)
 - [Architecture decision ADR-003](docs/decisions/ADR-003-appproject-security-boundaries.md)
+
+## GitOps Application Architecture
+
+Phase 15.13.7 establishes three persistent Argo CD Applications
+with dedicated AppProjects, manual synchronization and extended
+configuration security validation.
+
+- [Application architecture](docs/architecture/application-architecture.md)
+- [Application acceptance](docs/acceptance/gitops/argocd-application-architecture.md)
+- [Application definitions](gitops/applications/README.md)
+
+Existing workload adoption and initial synchronization remain
+separate acceptance phases.

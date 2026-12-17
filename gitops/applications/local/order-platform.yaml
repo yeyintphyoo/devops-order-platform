@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: order-platform-local
+  namespace: argocd
+spec:
+  project: order-platform
+  source:
+    repoURL: https://github.com/yeyintphyoo/devops-order-platform.git
+    targetRevision: main
+    path: k8s/overlays/local/order-platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: order-platform
+  syncPolicy:
+    syncOptions:
+    - FailOnSharedResource=true

@@ -250,3 +250,18 @@ provide application-level deployment authorization.
 
 Persistent workload Applications are introduced in subsequent
 GitOps implementation phases.
+
+## Persistent Application Architecture
+
+The hardened Argo CD installation supports three persistent
+Applications using the dedicated AppProjects.
+
+Application registration preserves manual synchronization and
+does not request workload adoption.
+
+The Application definitions are maintained separately from
+the Argo CD Helm installation.
+
+- [Application definitions](../../applications/README.md)
+- [Application architecture](../../../docs/architecture/application-architecture.md)
+- [Application acceptance](../../../docs/acceptance/gitops/argocd-application-architecture.md)

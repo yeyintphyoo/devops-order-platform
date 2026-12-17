@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability-local
+  namespace: argocd
+spec:
+  project: observability
+  source:
+    repoURL: https://github.com/yeyintphyoo/devops-order-platform.git
+    targetRevision: main
+    path: k8s/overlays/local/observability
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    syncOptions:
+    - FailOnSharedResource=true

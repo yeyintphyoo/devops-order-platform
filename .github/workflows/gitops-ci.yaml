@@ -51,8 +51,15 @@ jobs:
       - name: Verify Kustomize version
         run: kustomize version
 
-      - name: Validate Kubernetes overlays
+      - name: Validate Kubernetes and Argo CD configuration
         run: python k8s/scripts/validate-overlays.py
+
+      - name: Test Argo CD configuration security policies
+        run: |
+          python -m unittest discover \
+            -s k8s/scripts \
+            -p 'test_validate_argocd.py' \
+            -v
 
       - name: Validate provisioning script syntax
         run: |
