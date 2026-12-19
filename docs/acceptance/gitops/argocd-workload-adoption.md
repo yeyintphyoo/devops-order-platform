@@ -240,3 +240,24 @@ preflight and explicit synchronization decision.
 - [GitOps architecture](../../architecture/gitops-architecture.md)
 - [Application registration acceptance](argocd-application-architecture.md)
 - [ADR-005: Controlled workload adoption](../../decisions/ADR-005-controlled-workload-adoption.md)
+
+
+## Initial Manual Synchronization Results
+
+Phase 15.13.9 completed controlled initial synchronization of
+all three local Applications.
+
+- Bootstrap: 2/2 resources adopted.
+- Order Platform: 43/43 resources adopted.
+- Observability: 46/46 resources adopted.
+- Total: 91/91 existing desired resources tracked.
+- All three Applications: Healthy and Synced.
+- Native Argo CD differences: zero.
+- Synchronization policy: Manual.
+
+Original resource identities, substantive configuration, storage
+bindings and observed workload identities were preserved.
+
+See the [initial manual synchronization acceptance](argocd-initial-manual-synchronization.md)
+for the actual execution results, preservation checks and
+operational limitations.
