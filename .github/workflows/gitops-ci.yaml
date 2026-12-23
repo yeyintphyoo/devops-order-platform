@@ -8,10 +8,6 @@ on:
       - '.github/workflows/gitops-ci.yaml'
 
   pull_request:
-    paths:
-      - 'k8s/**'
-      - 'gitops/**'
-      - '.github/workflows/gitops-ci.yaml'
 
   workflow_dispatch:
 
