@@ -260,6 +260,70 @@ class ArgoCDPolicyTests(unittest.TestCase):
         }
         self.reject_application()
 
+    def safe_automated_policy(self):
+        return {
+            "enabled": True,
+            "prune": False,
+            "selfHeal": False,
+            "allowEmpty": False,
+        }
+
+    def test_observability_safe_automated_sync(self):
+        self.application("observability-local")["spec"]["syncPolicy"][
+            "automated"
+        ] = self.safe_automated_policy()
+
+        self.validated_applications()
+
+    def test_observability_unsafe_automated_options(self):
+        for field, value in (
+            ("prune", True),
+            ("selfHeal", True),
+            ("allowEmpty", True),
+            ("enabled", False),
+        ):
+            with self.subTest(field=field):
+                policy = self.safe_automated_policy()
+                policy[field] = value
+
+                self.application("observability-local")["spec"]["syncPolicy"][
+                    "automated"
+                ] = policy
+
+                self.reject_application()
+
+    def test_order_platform_automation_not_authorized(self):
+        self.application("order-platform-local")["spec"]["syncPolicy"][
+            "automated"
+        ] = self.safe_automated_policy()
+
+        self.reject_application()
+
+    def test_platform_bootstrap_automation_not_authorized(self):
+        self.application("platform-bootstrap-local")["spec"]["syncPolicy"][
+            "automated"
+        ] = self.safe_automated_policy()
+
+        self.reject_application()
+
+    def test_observability_unsafe_sync_options(self):
+        policy = self.application("observability-local")["spec"]["syncPolicy"]
+
+        for option in (
+            "Force=true",
+            "Replace=true",
+            "ServerSideApply=true",
+        ):
+            with self.subTest(option=option):
+                policy["syncOptions"] = [
+                    "FailOnSharedResource=true",
+                    option,
+                ]
+                self.reject_application()
+
+        policy["syncOptions"] = []
+        self.reject_application()
+
     def test_n14_force_synchronization(self):
         self.application()["spec"]["syncPolicy"][
             "syncOptions"
