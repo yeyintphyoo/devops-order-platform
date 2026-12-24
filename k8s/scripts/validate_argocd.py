@@ -234,6 +234,20 @@ def validate_projects(resources):
 def expected_application(name):
     project, overlay, namespace = APPLICATIONS[name]
 
+    sync_policy = {
+        "syncOptions": [
+            "FailOnSharedResource=true",
+        ],
+    }
+
+    if name == "observability-local":
+        sync_policy["automated"] = {
+            "enabled": True,
+            "prune": False,
+            "selfHeal": False,
+            "allowEmpty": False,
+        }
+
     return {
         "project": project,
         "source": {
@@ -242,11 +256,7 @@ def expected_application(name):
             "path": f"k8s/overlays/local/{overlay}",
         },
         "destination": destination(namespace),
-        "syncPolicy": {
-            "syncOptions": [
-                "FailOnSharedResource=true",
-            ],
-        },
+        "syncPolicy": sync_policy,
     }
 
 
@@ -431,7 +441,7 @@ def validate_argocd(root, render, overlays):
     print("[PASS] Exact Application configurations: 3/3")
     print("[PASS] Application-to-AppProject relationships")
     print("[PASS] Approved source repositories and destinations")
-    print("[PASS] Manual synchronization safety")
+    print("[PASS] Approved synchronization policy safety")
     print("[PASS] Shared resource protection configured")
     print("[PASS] No cascading deletion finalizers")
     print("[PASS] Cross-namespace RBAC exceptions: 4/4")
