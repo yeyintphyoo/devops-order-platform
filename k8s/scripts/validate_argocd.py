@@ -244,7 +244,7 @@ def expected_application(name):
         sync_policy["automated"] = {
             "enabled": True,
             "prune": False,
-            "selfHeal": False,
+            "selfHeal": True,
             "allowEmpty": False,
         }
 

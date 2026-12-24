@@ -264,7 +264,7 @@ class ArgoCDPolicyTests(unittest.TestCase):
         return {
             "enabled": True,
             "prune": False,
-            "selfHeal": False,
+            "selfHeal": True,
             "allowEmpty": False,
         }
 
@@ -275,10 +275,10 @@ class ArgoCDPolicyTests(unittest.TestCase):
 
         self.validated_applications()
 
-    def test_observability_unsafe_automated_options(self):
+    def test_observability_unapproved_automated_options(self):
         for field, value in (
             ("prune", True),
-            ("selfHeal", True),
+            ("selfHeal", False),
             ("allowEmpty", True),
             ("enabled", False),
         ):
