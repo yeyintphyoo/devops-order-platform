@@ -1,0 +1,36 @@
+# Terraform working directories
+.terraform/
+
+# State and state backups
+*.tfstate
+*.tfstate.*
+
+# Saved plans
+*.tfplan
+*.plan
+
+# Local variables and backend configuration
+*.tfvars
+*.tfvars.json
+*.backend.hcl
+
+# Local configuration and overrides
+.terraformrc
+terraform.rc
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Credentials and sensitive files
+.env
+.env.*
+*.pem
+*.key
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Provider dependency lock files must be tracked
+!.terraform.lock.hcl

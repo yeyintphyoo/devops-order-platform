@@ -1,0 +1,57 @@
+name: Terraform Infrastructure CI
+
+on:
+  push:
+    paths:
+      - 'infrastructure/terraform/**'
+      - '.github/workflows/terraform-ci.yaml'
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  AWS_CONFIG_FILE: /dev/null
+  AWS_SHARED_CREDENTIALS_FILE: /dev/null
+  AWS_EC2_METADATA_DISABLED: "true"
+
+jobs:
+  validate-terraform:
+    name: Validate Terraform Infrastructure
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: "1.16.1"
+          terraform_wrapper: false
+
+      - name: Verify Terraform version
+        run: terraform version
+
+      - name: Check Terraform formatting
+        run: terraform -chdir=infrastructure/terraform fmt -check -recursive
+
+      - name: Initialize locked providers
+        working-directory: infrastructure/terraform/environments/aws-lab
+        run: terraform init -backend=false -lockfile=readonly -input=false
+
+      - name: Validate Terraform configuration
+        working-directory: infrastructure/terraform/environments/aws-lab
+        run: terraform validate -no-color
+
+      - name: Run mocked security tests
+        working-directory: infrastructure/terraform/environments/aws-lab
+        run: terraform test -no-color
