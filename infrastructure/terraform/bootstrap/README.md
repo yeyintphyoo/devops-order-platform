@@ -28,3 +28,20 @@ Native S3 state locking will be enabled during backend configuration.
 Application of this configuration requires explicit approval.
 Credentials, state files, plans and local variable files must never
 be committed to Git.
+
+## Remote backend configuration
+
+The partial S3 backend requires:
+
+- Private bucket name supplied through a local backend configuration file.
+- Approved AWS account restriction supplied through `allowed_account_ids`.
+- Temporary AWS SSO authentication.
+- Stockholm region, encryption and native S3 state locking.
+- The dedicated `bootstrap/terraform.tfstate` state key.
+
+Existing local bootstrap state must be backed up and migrated through a
+separately authorized migration procedure. Never initialize this backend
+against an existing local state using `-reconfigure` as a substitute for
+state migration.
+
+CI initialization must use `-backend=false`.
