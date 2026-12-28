@@ -71,3 +71,7 @@ jobs:
       - name: Verify bootstrap lifecycle protections
         working-directory: infrastructure/terraform/bootstrap
         run: python3 tests/check_lifecycle.py
+
+      - name: Verify remote backend security configuration
+        working-directory: infrastructure/terraform
+        run: python3 tests/check_backends.py
