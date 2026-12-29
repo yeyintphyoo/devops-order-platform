@@ -75,3 +75,18 @@ jobs:
       - name: Verify remote backend security configuration
         working-directory: infrastructure/terraform
         run: python3 tests/check_backends.py
+
+      - name: Validate and test reusable VPC module
+        run: |
+          set -euo pipefail
+          workspace="$(mktemp -d)"
+          trap 'rm -rf -- "$workspace"' EXIT
+
+          cp -a infrastructure/terraform/modules/vpc/. "$workspace/"
+          cp infrastructure/terraform/environments/aws-lab/.terraform.lock.hcl "$workspace/.terraform.lock.hcl"
+
+          python3 "$workspace/tests/check_scope.py"
+
+          terraform -chdir="$workspace" init -backend=false -lockfile=readonly -input=false
+          terraform -chdir="$workspace" validate -no-color
+          terraform -chdir="$workspace" test -no-color
