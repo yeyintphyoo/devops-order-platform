@@ -1,417 +1,250 @@
 # DevOps Order Platform
 
-A **local-first DevOps portfolio project** demonstrating backend development, containerization, relational data, caching, asynchronous messaging, reliable event publishing, observability, alerting, and application security.
+A hands-on cloud-native e-commerce platform built to develop practical skills in application delivery, infrastructure automation, security, observability and reliable distributed systems.
 
-The platform is developed incrementally. Each lab milestone emphasizes understanding architecture, testing failure scenarios, preserving state, and documenting what has actually been verified.
+The project evolves from Docker Compose to Kubernetes and then to AWS. Each milestone uses protected Git delivery, controlled experiments and independently verified acceptance evidence.
 
-> **Milestone:** Transactional outbox reliability, observability, repository hygiene, and GitHub synchronization verified through **Step 3S.23.17**. Commit: [`dfde702`](https://github.com/yeyintphyoo/devops-order-platform/commit/dfde702). This is a local lab, **not a production-readiness certification**.
+**Current milestone (30 December 2026):** Local Kubernetes and GitOps acceptance completed. AWS Terraform foundation completed. The dedicated VPC implementation is merged and its deployment plan accepted; the actual VPC deployment is awaiting authorization.
 
-## Project status
+> This is a production-style engineering lab, not a certified highly available production service. Future capabilities are marked as planned.
 
-### Implemented and verified in the lab
+## Migration journey
 
-- **API and persistence:** FastAPI, PostgreSQL, SQLAlchemy, health endpoints, product functionality, and Alembic migrations for orders, outbox events, and processed events.
-- **Caching and messaging:** Redis integration; RabbitMQ integration and asynchronous event-processing components.
-- **Transactional outbox:** Outbox records, publisher, event claiming/retry handling, consumer worker implementation, and processed-event tracking.
-- **Containerization:** Docker Compose and backend container security controls.
-- **Application observability:** Prometheus application metrics, Grafana application dashboard, and HTTP 5xx/backend-availability alert tests with SMTP firing and recovery notifications.
-- **Outbox observability:** Dedicated Prometheus exporter, Grafana transactional outbox dashboard, five Prometheus reliability alerts, and five synthetic alert-rule tests.
-- **Monitoring security:** Least-privilege PostgreSQL monitoring role for the outbox exporter.
-- **Quality and Git:** 65 Python tests passed in the most recent recorded run; development dependency lockfile repaired; Git exclusions reviewed; 23-file feature commit pushed and synchronized with `origin/main`.
+| Deployment stage | Engineering focus | Status |
+|---|---|---|
+| **Docker Compose** | Containerized application, persistent data, messaging, monitoring | Completed |
+| **Local Kubernetes** | Workload orchestration, Cilium networking, GitOps and security | Completed |
+| **AWS Terraform foundation** | Secure SSO authentication, protected CI, S3 remote state and native locking | Completed |
+| **AWS VPC** | Reusable two-AZ network module and reviewed deployment plan | Plan accepted; apply pending |
+| **EC2 + self-managed Kubernetes** | Cloud compute, IAM, Ansible and Kubernetes operations | Planned |
+| **Amazon ECS** | AWS-native container orchestration | Planned |
+| **Amazon EKS** | Managed Kubernetes and cloud-native GitOps | Planned |
+| **HA and resilience** | Measured failover, recovery, SLOs and disaster recovery | Planned |
 
-### Planned / not yet verified as complete
+Read the [migration portfolio](docs/portfolio/DevOps_Order_Platform_Migration_Portfolio.md) for the detailed journey, architecture trade-offs and future team contribution plan.
 
-- Nginx reverse proxy.
-- Jenkins CI/CD pipeline improvements and automated deployment.
-- OpenTelemetry distributed tracing.
-- Kubernetes deployment.
-- AWS deployment.
-- Further production hardening, isolated integration testing, and operational runbooks.
+## Application architecture
 
-> **Reliability-lab state:** The RabbitMQ consumer is **intentionally stopped**. This is not evidence of a fully running end-to-end consumer workflow. Do not start the consumer or drain/purge queues merely to follow this README.
-
-## Architecture
-
-Conceptual local architecture (not a claim that every component runs continuously):
-
-```text
-                     Client / Developer
-                            |
-                            v
-                       FastAPI API
-                       /   |    \
-                      v    v     v
-                PostgreSQL Redis RabbitMQ
-                  |                  ^
-                  v                  |
-           Orders + Outbox --> Outbox Publisher
-                                      |
-                              Event / Retry / DLQ
-                                      |
-                             Consumer Worker
-                           (intentionally stopped)
-
-    FastAPI /metrics ----+ 
-                         |
-    Outbox Exporter -----+----> Prometheus ----> Grafana
-        (read-only DB)           |                 |
-                                 v                 v
-                           Outbox alerts     Dashboards / alerts
+```mermaid
+flowchart LR
+    CLIENT[Client] --> GW[Cilium Gateway API]
+    GW --> API[FastAPI backend]
+    API --> DB[(PostgreSQL)]
+    API --> CACHE[(Redis)]
+    DB -->|Transactional outbox| PUB[Publisher]
+    PUB --> MQ[RabbitMQ]
+    MQ --> CON[Consumer]
+    CON -->|Processed-event records| DB
+    API -. Metrics / logs / traces .-> OBS[Observability stack]
+    PUB -. Telemetry .-> OBS
+    CON -. Telemetry .-> OBS
+    OBS --> GRAFANA[Grafana]
 ```
 
-### Service responsibilities
+The backend manages products and orders using FastAPI, SQLAlchemy and PostgreSQL. Order changes and outbound event records are persisted through the transactional outbox pattern. A separate publisher delivers events to RabbitMQ; the consumer uses processed-event tracking to support idempotent processing. Claiming, retry and monitoring mechanisms support controlled reliability experiments—not a guarantee of exactly-once delivery.
 
-| Component | Responsibility |
-|---|---|
-| FastAPI backend | HTTP API, health checks, business logic, application metrics |
-| PostgreSQL | Persistent orders, transactional outbox, processed-event records |
-| Redis | Cache integration |
-| RabbitMQ | Event queues, retry and dead-letter handling |
-| Outbox publisher | Claims/publishes eligible outbox events |
-| Consumer worker | Event handling and processed-event tracking; intentionally stopped in the current reliability lab |
-| Outbox exporter | Exposes read-only PostgreSQL outbox health metrics |
-| Prometheus | Scrapes application/exporter metrics and evaluates outbox alert rules |
-| Grafana | Application and transactional outbox dashboards; application alerting and SMTP notifications |
-
-Services are orchestrated with Docker Compose. Database and monitoring state must be preserved when working with the existing environment.
+The customer-facing frontend is a parallel development workstream; checkout and complete frontend integration are not part of the accepted backend deployment.
 
 ## Technology stack
 
-| Area | Technology |
+| Layer | Tools and technologies |
 |---|---|
-| Backend | Python, FastAPI |
-| Persistence | PostgreSQL, SQLAlchemy, Alembic |
-| Caching | Redis |
-| Messaging | RabbitMQ |
-| Containers | Docker, Docker Compose |
-| Monitoring | Prometheus, custom outbox exporter |
-| Dashboards / application alerts | Grafana |
-| Testing | pytest, Prometheus `promtool` |
-| Code quality | Ruff; development dependency lockfile |
-| Version control | Git, GitHub |
+| Application | Python, FastAPI, SQLAlchemy, Pydantic, Alembic |
+| Data & messaging | PostgreSQL, Redis, RabbitMQ, transactional outbox |
+| Container runtime | Docker, Docker Compose, non-root backend image |
+| Kubernetes & networking | Kubernetes, Kustomize, Cilium, Gateway API, NetworkPolicies |
+| Continuous integration | GitHub Actions, pytest, Ruff, Docker Buildx |
+| Artifact security | GHCR, Trivy, Cosign, Syft, CycloneDX SBOM and attestations |
+| Continuous delivery | Argo CD, declarative Applications and restricted AppProjects |
+| Observability | Prometheus, Grafana, Loki, Tempo, Alloy, OpenTelemetry Collector, custom outbox exporter |
+| AWS infrastructure | Terraform, IAM Identity Center, temporary credentials, S3 remote state |
+| Future deployment platforms | EC2, Ansible, ECS, EKS |
 
-## Application endpoints
+## Local Kubernetes accomplishments
 
-The previously documented application endpoints include:
+### Platform operations
 
-| Endpoint | Purpose |
+A three-node local cluster runs the application and its dependencies as declarative Kubernetes workloads. Cilium Gateway API provides local routing for the backend and Grafana.
+
+| Capability | Accepted implementation |
 |---|---|
-| `GET /health/live` | Application liveness |
-| `GET /health/ready` | Application readiness |
-| `GET /products` | List products |
-| `GET /products/{product_id}` | Retrieve a product |
-| `POST /products` | Create a product |
-| `PATCH /products/{product_id}/stock` | Update stock |
-| `GET /metrics` | Prometheus application metrics |
+| Application availability | Backend 2/2 replicas available at the recorded acceptance baseline |
+| Autoscaling | Backend HPA configured for 2–6 replicas |
+| Stateful services | PostgreSQL, RabbitMQ and Redis StatefulSets; initialization Jobs completed |
+| Networking | Cilium Gateway API and HTTPRoutes; default-deny NetworkPolicies with explicit allowed traffic |
+| Storage | Seven persistent volumes Bound with Retain policy; nine resource deletion protections |
+| Observability | Metrics, logs, tracing infrastructure and application/exporter monitoring |
+| Workload security | Hardened backend image, controlled namespace permissions, restricted Argo CD projects |
 
-Additional order-related functionality is implemented in the codebase; consult the running FastAPI OpenAPI documentation for the exact current routes and request schemas.
+Historical acceptance verified three Ready nodes, 22 Ready running Pods, two completed Pods and four successful HTTP checks: backend liveness, readiness, product catalog and Grafana health. These are recorded observations, not live status badges or an availability SLA.
 
-### Temporary failure-testing endpoint
+### GitOps delivery
 
-`GET /_test/500` deliberately returns HTTP 500 for local monitoring exercises. **Do not expose this endpoint in production.** It is intentionally retained for the current lab.
-
-## Transactional outbox and reliability
-
-The transactional outbox pattern stores business changes and outgoing event records in PostgreSQL, enabling a separate publisher to deliver events to RabbitMQ. The implementation includes claiming/retry logic and processed-event tracking. It is designed for reliability experiments, not a blanket guarantee of exactly-once delivery.
-
-Three committed Alembic migrations cover:
-
-1. Orders and outbox events.
-2. Outbox event claiming and retry support.
-3. Processed events.
-
-### Preserved reliability-test state
-
-The most recently verified lab snapshot was:
-
-| Item | Recorded state |
-|---|---:|
-| `order.events.queue` ready messages | 4 |
-| `order.events.retry.queue` ready messages | 0 |
-| `order.events.dlq` ready messages | 1 |
-| `order.events.step3s20.crash.queue` ready messages | 0 |
-| Consumers / unacknowledged messages | 0 / 0 |
-| Outbox records | 4 |
-| Published outbox records | 4 |
-| Pending / retry-pending / expired leases | 0 / 0 / 0 |
-
-**These are historical test observations, not live guarantees.** Preserve the queue messages and outbox records for follow-up exercises. Do not consume, purge, delete, or reset them without a deliberate test plan.
-
-## Monitoring and observability
-
-### Prometheus
-
-Prometheus configuration: `prometheus/prometheus.yml`. The original application setup used a 15-second scrape interval and included jobs for Prometheus itself and the FastAPI backend. The current lab also monitors the outbox exporter.
-
-Useful example queries:
-
-```promql
-sum(rate(http_requests_total[5m]))
+```mermaid
+flowchart LR
+    DEV[Developer] --> PR[Pull request]
+    PR --> CHECK[Required CI]
+    CHECK --> MAIN[Protected main]
+    MAIN --> ARGO[Argo CD]
+    MAIN --> BUILD[Image CI]
+    BUILD --> REG[GHCR]
+    ARGO --> K8S[Local Kubernetes]
+    REG -->|Approved image reference| K8S
 ```
 
-```promql
-sum(rate(http_requests_total{status=~"5xx"}[5m]))
-```
+GitHub Actions validates the backend and builds container images with vulnerability scanning, signing, SBOM generation and attestations. Dedicated GitOps and Terraform validation checks protect the main branch.
 
-```promql
-up{job="order-platform-backend"}
-```
+Argo CD manages three standalone Applications with distinct AppProject authorization boundaries:
 
-```promql
-up{job="order-platform-outbox"}
-```
+| Application | Managed resources | Synchronization | Self-heal | Automated prune |
+|---|---:|---|---|---|
+| platform-bootstrap-local | 2 | Manual | Off | Off |
+| order-platform-local | 43 | Manual | Off | Off |
+| observability-local | 46 | Automated | On | Off |
+| **Total** | **91** | | | |
 
-```promql
-order_platform_outbox_exporter_db_up
-```
+All three Applications were Synced and Healthy at formal GitOps closure. Resource identities, tracking ownership and deletion protections were preserved. Automated observability self-healing was adopted through an approved protected PR; automated pruning remains disabled for the main Applications.
 
-Metric labels and available series depend on instrumentation, scrape configuration, and traffic.
+### Controlled reliability and GitOps experiments
 
-### Grafana dashboards
-
-- **DevOps Order Platform - Application Monitoring:** request rate, HTTP 5xx rate, backend availability, and request rate by endpoint.
-- **DevOps Order Platform — Transactional Outbox:** ten metrics/panels covering outbox reliability and exporter health; verified in the local Grafana lab. Dashboard provisioning/export into Git has **not** been verified as part of commit `dfde702`.
-
-The earlier application alert exercises verified both firing and recovery SMTP notifications. The SMTP password is supplied through `GRAFANA_SMTP_PASSWORD`, not hardcoded in the Compose file.
-
-### Application alerts (Grafana)
-
-| Alert | Test performed | Verified outcome |
-|---|---|---|
-| `Alert_Backend_5xx` | Triggered temporary HTTP 500 responses, then stopped | Firing and recovery notifications received |
-| `Alert_Backend_Down` | Stopped and restarted backend in an earlier controlled exercise | Target DOWN/UP transitions and notifications verified |
-
-A Prometheus `up` value of `1` confirms successful scraping, **not** full application functionality.
-
-### Transactional outbox alerts (Prometheus)
-
-Alert definitions: `prometheus/alerts/outbox-alerts.yml`.
-
-| Alert | Detects |
+| Experiment | Verified result |
 |---|---|
-| `OutboxBacklogAging` | Aging unpublished outbox backlog |
-| `OutboxExpiredLeases` | Expired event claims/leases |
-| `OutboxExporterDatabaseDown` | Exporter cannot reach its database |
-| `OutboxExporterDown` | Exporter scrape target unavailable |
-| `OutboxMetricsStale` | Outbox metrics no longer fresh |
+| Resource adoption and tracking | 91/91 original resource identities preserved |
+| Self-healing disabled | Intentional ConfigMap drift retained for 213 seconds |
+| Self-healing enabled | Recovery observed in 2 seconds; repeat trials in 2 and 3 seconds |
+| Controlled automated pruning | Removed unprotected disposable ConfigMap; retained the resource with `Prune=false` |
+| Synchronization waves | Creation order verified: `-2 → 0 → 2` |
+| Synchronization hooks | Failed PreSync blocked deployment; HookFailed, successful recovery and HookSucceeded lifecycle accepted |
+| Lab cleanup | Disposable resources, namespaces and temporary Git worktrees removed; primary workloads preserved |
 
-Synthetic tests: `prometheus/tests/outbox-alerts.test.yml`. **All five synthetic alert tests passed** using `promtool test rules`; `promtool check config` also passed. At the last verification, the exporter database-up metric and exporter scrape `up` were `1`, and all five outbox alerts were inactive. This validates rule behavior in synthetic tests, **not** live delivery of five alert notifications.
+Timing measurements refer to disposable lab resources. They do not establish application failover time, disaster recovery guarantees or production HA.
 
-## Security
+## AWS infrastructure automation
 
-### Backend container controls
+### Completed foundation (AWS-F01/F02)
 
-The earlier local Compose setup documented:
+- IAM Identity Center with MFA and temporary AWS CLI/Terraform credentials; no permanent root access keys.
+- Terraform account and region safeguards, mocked infrastructure security tests and protected GitHub Actions delivery.
+- Secure S3 state bucket with public-access protections, encryption, versioning and native state locking.
+- Remote state migration and independent concurrent-lock acceptance.
+- Dedicated backend for the AWS lab, separate from bootstrap state; cost monitoring and approval gates.
 
-- Read-only container root filesystem.
-- Dropped Linux capabilities.
-- `no-new-privileges`.
-- Health checks.
-- Database credentials supplied through environment variables.
+### Dedicated VPC (AWS-F03)
 
-### Outbox exporter database permissions
-
-The exporter uses a dedicated PostgreSQL role, `outbox_monitor`, with `CONNECT` on `orders_db`, `USAGE` on schema `public`, and `SELECT` on `public.outbox_events`. It has **no** `INSERT`, `UPDATE`, `DELETE`, or `TRUNCATE` privileges on that table.
-
-The local `.env.outbox-exporter` is Git-ignored and was configured with restrictive permissions (`chmod 600`). Do not commit real credentials.
-
-### Repository hygiene
-
-The verified feature commit includes `.gitignore` exclusions for local exporter credentials and selected backup files. A staged-filename check found no `.env`, backup, private-key, or experimental Dockerfile paths among the 23 committed files. **This was not a comprehensive secret or Git-history scan.**
-
-Three experimental files remain intentionally untracked:
-
-```text
-backend/Dockerfile.multistage-test
-backend/Dockerfile.runtime-test
-backend/Dockerfile.security-test
+```mermaid
+flowchart TB
+    IGW[Internet gateway]
+    subgraph VPC[Planned VPC · 10.60.0.0/16 · eu-north-1]
+        subgraph A[AZ A]
+            PA[Public · 10.60.0.0/24]
+            IA[Private · 10.60.16.0/20]
+        end
+        subgraph B[AZ B]
+            PB[Public · 10.60.1.0/24]
+            IB[Private · 10.60.32.0/20]
+        end
+    end
+    IGW --- PA
+    IGW --- PB
 ```
 
-## Local development
+The reusable VPC module and tests are merged. The accepted plan contains 15 Terraform-managed additions, no updates and no deletions. Automatic public IPv4 assignment is disabled; private subnets initially have no internet egress. No NAT gateways, VPC endpoints, Elastic IPs, compute or load balancers are in the accepted plan.
 
-### Prerequisites
+**Deployment status:** VPC apply, EC2, ECS and EKS are not completed. Compute, workload connectivity and billable infrastructure require separate design, cost review and authorization.
 
-- Git.
-- Docker Engine and Docker Compose.
-- A compatible Python version and virtual environment.
-- Browser for Grafana and Prometheus.
+## Local access and development
 
-### Clone
+The existing Kubernetes environment uses local DNS/host mappings:
+
+| Interface | Accepted local route |
+|---|---|
+| Order Platform API | `http://order.test` |
+| Grafana | `http://grafana.order.test` |
+
+These are local lab endpoints, not public services. Docker Compose port mappings are defined by the current Compose configuration; do not assume they match Kubernetes routes.
+
+### Read-only smoke checks
+
+From a machine with access to the accepted local Kubernetes gateway:
+
+```bash
+curl -fsS http://order.test/health/live
+curl -fsS http://order.test/health/ready
+curl -fsS http://order.test/products
+```
+
+Previously documented API operations include product listing, retrieval, creation and stock updates, health endpoints and application metrics. Inspect the running FastAPI OpenAPI schema for the exact current order routes and request models.
+
+### Development quick start (fresh disposable environment)
+
+Prerequisites: Git, Docker Engine and Docker Compose, compatible Python tooling, and isolated test dependencies. For Kubernetes, use the environment-specific repository manifests and acceptance documentation.
 
 ```bash
 git clone https://github.com/yeyintphyoo/devops-order-platform.git
 cd devops-order-platform
-```
 
-### Configure local secrets
-
-Create the local environment files required by your Compose configuration. For example, the existing setup documented:
-
-```dotenv
-POSTGRES_DB=orders_db
-POSTGRES_USER=orders_user
-POSTGRES_PASSWORD=replace_with_a_local_password
-GRAFANA_SMTP_PASSWORD=replace_with_your_smtp_app_password
-```
-
-RabbitMQ and exporter credentials must also match the current `compose.yaml` and local `env_file` configuration. **This snippet is illustrative, not a complete or validated environment template.** Never commit real `.env` files or passwords.
-
-### Start a fresh environment
-
-For a **fresh, disposable environment only**, after configuring required variables:
-
-```bash
+# Inspect the current Compose configuration and required local secrets first.
 docker compose config --quiet
-docker compose up -d --build
 docker compose ps
 ```
 
-For the **existing reliability lab**, do **not** blindly run `docker compose up -d --build`: doing so could start the intentionally stopped consumer or alter the test state. Inspect the Compose services and current containers first, and start only explicitly approved services.
-
-### Basic checks
-
-When the API is running and its port is published locally:
+Only after configuring secrets, confirming the current service inventory, and verifying that the environment is disposable, start the required services:
 
 ```bash
-curl -i http://127.0.0.1:8000/health/live
-curl -i http://127.0.0.1:8000/health/ready
-curl -s http://127.0.0.1:8000/metrics | head
+docker compose up -d --build
 ```
 
-Previously documented local monitoring addresses:
+Do not run this command blindly against the existing Compose reliability lab. It could restart intentionally stopped services or alter preserved test state. Run application tests in an isolated environment so fixtures cannot modify existing PostgreSQL or RabbitMQ data.
 
-| Interface | URL |
+## Security and operational safety
+
+- Keep credentials, private evidence, kubeconfigs, local state and Terraform plan/state files out of Git.
+- Use least-privilege access, restricted AppProjects and explicit NetworkPolicies; the outbox exporter has a dedicated read-only database role.
+- Preserve retained persistent volumes and database/message state; never automatically purge queues or delete outbox records.
+- Use `/_test/500` only in controlled local failure tests if the endpoint exists; do not expose it publicly.
+- Review infrastructure plans, required CI and costs before applying changes; destructive operations require specific approval.
+- Test changes in isolated environments and verify the original workloads after experiments.
+
+## Documentation and evidence
+
+| Topic | Acceptance / design record |
 |---|---|
-| Backend API | `http://127.0.0.1:8000` |
-| Prometheus | `http://127.0.0.1:9090` |
-| Grafana | `http://127.0.0.1:3000` |
+| Original Compose and outbox reliability baseline | [Historical lab note](docs/portfolio/compose-reliability-baseline.md) |
+| Application migration journey and future HA roadmap | [Migration portfolio](docs/portfolio/DevOps_Order_Platform_Migration_Portfolio.md) |
+| Argo CD AppProject security | [Configuration](gitops/projects/README.md) · [Design](docs/architecture/appproject-security.md) · [Acceptance](docs/acceptance/gitops/argocd-appproject-security.md) · [ADR-003](docs/decisions/ADR-003-appproject-security-boundaries.md) |
+| Argo CD Application architecture | [Definitions](gitops/applications/README.md) · [Design](docs/architecture/application-architecture.md) · [Acceptance](docs/acceptance/gitops/argocd-application-architecture.md) |
+| Controlled adoption and synchronization | [Adoption](docs/acceptance/gitops/argocd-workload-adoption.md) · [ADR-005](docs/decisions/ADR-005-controlled-workload-adoption.md) · [Initial sync](docs/acceptance/gitops/argocd-initial-manual-synchronization.md) |
+| Automated self-healing | [Acceptance](docs/acceptance/gitops/argocd-self-healing.md) · [Policy PR #4](https://github.com/yeyintphyoo/devops-order-platform/pull/4) |
+| Controlled automated pruning | [Acceptance](docs/acceptance/gitops/argocd-automated-pruning.md) |
+| Synchronization phases and hooks | [Acceptance](docs/acceptance/gitops/argocd-sync-waves-hooks.md) |
+| AWS Terraform foundation | [Acceptance](docs/acceptance/aws/aws-terraform-foundation.md) · [Terraform structure](infrastructure/terraform/README.md) |
+| AWS VPC implementation | [Protected PR #12](https://github.com/yeyintphyoo/devops-order-platform/pull/12) · [VPC module](infrastructure/terraform/modules/vpc/README.md) |
 
-Actual port mappings depend on the current Compose configuration.
+The detailed Compose-era observations, test counts and operational cautions are preserved in the historical lab note rather than presented as today's runtime state. Private raw acceptance archives are maintained outside the repository.
 
-## Testing and validation
+## Next milestones: AWS migration and resilience
 
-### Python tests
+1. Deploy and independently accept the reviewed VPC plan.
+2. Provision authorized EC2 infrastructure with Terraform; configure Linux and self-managed Kubernetes with Ansible.
+3. Deploy and verify the application in the EC2 Kubernetes lab using a cloud-specific overlay.
+4. Evaluate ECS task definitions, services, ECR and AWS-native deployment.
+5. Deploy to EKS, integrate AWS-native storage/networking/IAM, and reconcile through Argo CD.
+6. Establish service-level objectives, test node and dependency failures, validate backup/restore, measure recovery and document trade-offs.
 
-The latest recorded test run completed with **65 passed**. In an isolated development/test environment:
+The long-term production-style design will evaluate multi-AZ workload placement, safe rollouts, autoscaling, managed data services, cost controls and disaster recovery. These are future engineering targets, not claims of completed HA or production readiness.
 
-```bash
-python -m pytest -q
-```
+## Contributing
 
-Install dependencies from the project requirements and development lockfile as appropriate. **Before running tests against the existing lab, verify that fixtures and environment variables cannot modify its PostgreSQL data or RabbitMQ queues.**
+The goal is to make this platform easy for engineers to learn from, operate and extend. Potential contributions include frontend and API features, IaC modules, workload security, automated testing, observability, recovery exercises and documentation.
 
-### Prometheus rule validation
+- Open an issue describing the goal, scope and acceptance criteria.
+- Work on an isolated feature branch and add relevant tests.
+- Open a pull request with validation evidence, risks, cost implications and rollback considerations.
+- Preserve branch protection, existing runtime data and infrastructure approval boundaries.
+- Document measured outcomes and known limitations.
 
-The following checks passed in the lab using the Prometheus `promtool` tooling:
-
-```bash
-promtool check config prometheus/prometheus.yml
-promtool test rules prometheus/tests/outbox-alerts.test.yml
-```
-
-If running `promtool` in a container, adjust paths to the container's mounted configuration paths. These commands are documentation examples; ensure the tool is installed before running them locally.
-
-### Git milestone
-
-```text
-Commit: dfde702
-Branch: main
-Remote: origin/main
-Message: feat: implement reliable order processing with transactional outbox
-Changes: 23 files, 2,753 insertions, 11 deletions
-Push: successful; local main and origin/main synchronized at verification time
-```
-
-## Operational safety
-
-- **Never** use `docker compose down -v` in the existing lab.
-- Do not run `docker compose down --remove-orphans` or remove reliability-test containers as part of routine cleanup.
-- Do not purge, consume, or delete RabbitMQ messages, including the dead-letter queue.
-- Do not modify or delete existing PostgreSQL outbox records to make a test pass.
-- Keep the consumer stopped until a dedicated test step explicitly calls for starting it.
-- Preserve PostgreSQL, Prometheus, and Grafana persistent volumes.
-- Keep credentials and local backup files out of Git.
-- Keep `/_test/500` restricted to local testing.
-- Verify both alert firing **and** recovery when performing live alert exercises.
-
-## Development roadmap
-
-| Phase / milestone | Goal | Verified status |
-|---|---|---|
-| 1 | FastAPI application and PostgreSQL integration | Implemented |
-| 2 | Docker Compose and backend security | Implemented / lab-verified |
-| 3 | Prometheus application metrics | Implemented |
-| 4 | Grafana application dashboard and SMTP alerts | Firing and recovery tested |
-| 5 | Redis caching | Implemented |
-| 6 | RabbitMQ messaging and transactional outbox | Implemented; reliability scenarios tested; consumer intentionally stopped |
-| 3S.23.12 | Grafana transactional outbox dashboard | Lab-verified |
-| 3S.23.13 | Five Prometheus outbox alerts | Configuration validated |
-| 3S.23.14 | Five synthetic alert-rule tests | Passed |
-| 3S.23.15 | Least-privilege PostgreSQL exporter role | Verified |
-| 3S.23.16 | Git hygiene and selective staging | Completed |
-| 3S.23.17 | Commit and GitHub synchronization | Completed — `dfde702` |
-| Next | Jenkins CI validation in isolated test environment | Planned |
-| Future | Nginx, OpenTelemetry, Kubernetes, AWS | Planned |
-
-## Next milestone: CI/CD
-
-The proposed next phase is a Jenkins pipeline for source checkout, dependency installation, linting, unit tests, coverage, Docker image building, and security scanning. Start with **CI-only checks in an isolated environment**; defer deployment and any integration tests that could touch the existing outbox or RabbitMQ state.
+**Build → Deploy → Observe → Test → Recover → Improve**
 
 ---
 
-**Scope note:** This README records milestone results observed during development. A passing test, successful push, or inactive alert does not independently establish production readiness or guarantee current runtime health.
-
-## GitOps AppProject Security
-
-The platform implements dedicated Argo CD AppProject authorization
-boundaries for namespace bootstrap, business workloads, and
-observability infrastructure.
-
-- [AppProject configuration](gitops/projects/README.md)
-- [AppProject security architecture](docs/architecture/appproject-security.md)
-- [Security acceptance report](docs/acceptance/gitops/argocd-appproject-security.md)
-- [Architecture decision ADR-003](docs/decisions/ADR-003-appproject-security-boundaries.md)
-
-## GitOps Application Architecture
-
-Phase 15.13.7 establishes three persistent Argo CD Applications
-with dedicated AppProjects, manual synchronization and extended
-configuration security validation.
-
-- [Application architecture](docs/architecture/application-architecture.md)
-- [Application acceptance](docs/acceptance/gitops/argocd-application-architecture.md)
-- [Application definitions](gitops/applications/README.md)
-
-Existing workload adoption and initial synchronization remain
-separate acceptance phases.
-
-## Existing Workload Adoption
-
-The existing Kubernetes workloads have completed controlled
-Argo CD adoption preparation.
-
-- [Workload adoption acceptance](docs/acceptance/gitops/argocd-workload-adoption.md)
-- [ADR-005: Controlled workload adoption](docs/decisions/ADR-005-controlled-workload-adoption.md)
-
-Initial manual synchronization remains a separate acceptance phase.
-
-
-## Initial Manual Synchronization Results
-
-Phase 15.13.9 completed controlled initial synchronization of
-all three local Applications.
-
-- Bootstrap: 2/2 resources adopted.
-- Order Platform: 43/43 resources adopted.
-- Observability: 46/46 resources adopted.
-- Total: 91/91 existing desired resources tracked.
-- All three Applications: Healthy and Synced.
-- Native Argo CD differences: zero.
-- Synchronization policy: Manual.
-
-Original resource identities, substantive configuration, storage
-bindings and observed workload identities were preserved.
-
-See the [initial manual synchronization acceptance](docs/acceptance/gitops/argocd-initial-manual-synchronization.md)
-for the actual execution results, preservation checks and
-operational limitations.
+**Evidence boundary:** Milestones and figures reflect recorded project acceptance, not an independent live audit. Current infrastructure source baseline: [`122bff5`](https://github.com/yeyintphyoo/devops-order-platform/commit/122bff5) (AWS VPC implementation).
