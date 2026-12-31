@@ -90,3 +90,36 @@ jobs:
           terraform -chdir="$workspace" init -backend=false -lockfile=readonly -input=false
           terraform -chdir="$workspace" validate -no-color
           terraform -chdir="$workspace" test -no-color
+
+      - name: Verify compute security scope
+        run: python3 infrastructure/terraform/tests/check_compute.py
+
+      - name: Test EC2 and access modules
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+
+          lock="infrastructure/terraform/environments/aws-lab/.terraform.lock.hcl"
+
+          for name in ec2 ec2-access; do
+              source="infrastructure/terraform/modules/$name"
+              target="$scratch/$name"
+
+              mkdir -p "$target"
+
+              cp "$source"/*.tf "$target/"
+              cp -r "$source/tests" "$target/"
+              cp "$lock" "$target/.terraform.lock.hcl"
+
+              terraform -chdir="$target" init \
+                  -backend=false \
+                  -lockfile=readonly \
+                  -input=false
+
+              terraform -chdir="$target" validate -no-color
+
+              terraform -chdir="$target" test -no-color
+          done
