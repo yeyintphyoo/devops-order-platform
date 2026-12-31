@@ -2,9 +2,9 @@
 ## Migration portfolio · Local Kubernetes retrospective & AWS roadmap
 
 **Author:** Ye Yint Phyo\
-**Portfolio baseline:** 30 December 2026\
+**Portfolio baseline:** 31 December 2026\
 **Project:** [devops-order-platform](https://github.com/yeyintphyoo/devops-order-platform)\
-**Current milestone:** Local Kubernetes and GitOps acceptance completed; AWS VPC deployment plan reviewed; deployment not yet authorized.
+**Current milestone:** Local Kubernetes and GitOps acceptance completed; AWS VPC deployed and independently accepted.
 
 > A practical engineering journey: build an application, containerize it, operate it on Kubernetes, move it to AWS, and progressively improve its availability, security, automation and resilience. The objective is a repeatable platform that a team can maintain and extend—not only a successful deployment.
 
@@ -15,7 +15,7 @@
 | 01 | Docker Compose | Local application integration, container networking, persistence and monitoring | Achieved |
 | 02 | Local Kubernetes | Declarative workloads, orchestration, traffic routing, security, observability and GitOps | Achieved |
 | 03 | AWS foundations | SSO, Terraform CI, secure S3 state and locking | Achieved |
-| 04 | AWS VPC | Dedicated network across two Availability Zones | Plan accepted; apply pending |
+| 04 | AWS VPC | Dedicated network across two Availability Zones | Achieved |
 | 05 | EC2 + self-managed Kubernetes | Repeatable cloud infrastructure and cluster administration with Terraform and Ansible | Planned |
 | 06 | Amazon ECS | AWS-native container orchestration and task/service management | Planned |
 | 07 | Amazon EKS | Managed Kubernetes control plane, AWS-native integrations and GitOps | Planned |
@@ -160,12 +160,12 @@ This was a useful real-world lesson: automatic reconciliation is valuable, but r
 
 We have completed secure AWS authentication with IAM Identity Center, MFA and temporary credentials—no permanent root keys. Terraform uses a protected Git delivery workflow and a secure S3 remote state backend with native state locking. The original state, bootstrap resources and dedicated environment backend were verified.
 
-The network module is merged into protected main ([PR #12](https://github.com/yeyintphyoo/devops-order-platform/pull/12), commit `122bff5`). The **saved VPC plan** and security review were accepted; no VPC deployment was executed at this baseline.
+The network module is merged into protected main ([PR #12](https://github.com/yeyintphyoo/devops-order-platform/pull/12), commit `122bff5`). The approved saved plan was applied. All fifteen managed resources passed independent live verification with zero Terraform drift. See the [network acceptance record](../acceptance/aws/aws-vpc-network.md).
 
 ```mermaid
 flowchart TB
   IGW[Internet gateway]
-  subgraph VPC[Planned VPC · 10.60.0.0/16 · Stockholm]
+  subgraph VPC[Deployed VPC · 10.60.0.0/16 · Stockholm]
     direction LR
     subgraph A[AZ A]
       PA[Public A: 10.60.0.0/24]
@@ -180,11 +180,11 @@ flowchart TB
   IGW --- PB
 ```
 
-- 15 planned managed additions (including restricted default security group), no updates or deletions.
+- 15 deployed managed resources (including restricted default security group), no updates or deletions.
 - Two public and two private subnets; private egress currently isolated; automatic public IPv4 assignment disabled.
 - No NAT gateways, VPC endpoints, Elastic IPs, compute or load balancers in the accepted plan.
 - Estimated incremental idle network cost: USD 0/month; existing S3 planning allowance: USD 1/month; account budget: USD 20/month. Budget notifications are not a spending cap.
-- Terraform apply requires explicit approval of the reviewed plan. Compute and connectivity will be planned and cost-reviewed separately.
+- Terraform apply was explicitly approved and successfully completed. Compute and connectivity will be planned and cost-reviewed separately.
 
 ## 6. Why migrate through EC2, ECS and EKS?
 
@@ -325,7 +325,7 @@ Use this checklist for EC2, ECS and EKS so that comparisons are fair.
 
 I started with a containerized FastAPI order platform to learn how business services, databases, messaging and observability work together. I then migrated the application to a local three-node Kubernetes environment, implementing Cilium Gateway API, GitOps, network isolation, scaling controls and persistent storage protection.
 
-I went beyond basic deployment by testing synchronization, live-state drift, self-healing, pruning safeguards and lifecycle hooks in isolated labs, preserving the original workload resources. I established AWS authentication and Terraform CI with remote state locking, and reviewed a cost-controlled VPC deployment plan.
+I went beyond basic deployment by testing synchronization, live-state drift, self-healing, pruning safeguards and lifecycle hooks in isolated labs, preserving the original workload resources. I established AWS authentication and Terraform CI with remote state locking, and deployed and independently accepted a cost-controlled VPC.
 
 The next chapter is to operate the same application on self-managed Kubernetes on EC2, compare it with ECS and then migrate the Kubernetes deployment to EKS. My longer-term goal is a production-style platform with measurable HA and resilience, repeatable recovery tests, clear ownership and a team contribution process.
 
