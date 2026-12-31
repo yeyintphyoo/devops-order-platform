@@ -4,7 +4,7 @@ A hands-on cloud-native e-commerce platform built to develop practical skills in
 
 The project evolves from Docker Compose to Kubernetes and then to AWS. Each milestone uses protected Git delivery, controlled experiments and independently verified acceptance evidence.
 
-**Current milestone (30 December 2026):** Local Kubernetes and GitOps acceptance completed. AWS Terraform foundation completed. The dedicated VPC implementation is merged and its deployment plan accepted; the actual VPC deployment is awaiting authorization.
+**Current milestone (31 December 2026):** Local Kubernetes, GitOps, AWS Terraform foundation and dedicated AWS VPC deployment are technically accepted.
 
 > This is a production-style engineering lab, not a certified highly available production service. Future capabilities are marked as planned.
 
@@ -15,7 +15,7 @@ The project evolves from Docker Compose to Kubernetes and then to AWS. Each mile
 | **Docker Compose** | Containerized application, persistent data, messaging, monitoring | Completed |
 | **Local Kubernetes** | Workload orchestration, Cilium networking, GitOps and security | Completed |
 | **AWS Terraform foundation** | Secure SSO authentication, protected CI, S3 remote state and native locking | Completed |
-| **AWS VPC** | Reusable two-AZ network module and reviewed deployment plan | Plan accepted; apply pending |
+| **AWS VPC** | Deployed two-AZ network with independent live acceptance | Completed |
 | **EC2 + self-managed Kubernetes** | Cloud compute, IAM, Ansible and Kubernetes operations | Planned |
 | **Amazon ECS** | AWS-native container orchestration | Planned |
 | **Amazon EKS** | Managed Kubernetes and cloud-native GitOps | Planned |
@@ -134,7 +134,7 @@ Timing measurements refer to disposable lab resources. They do not establish app
 ```mermaid
 flowchart TB
     IGW[Internet gateway]
-    subgraph VPC[Planned VPC · 10.60.0.0/16 · eu-north-1]
+    subgraph VPC[Deployed VPC · 10.60.0.0/16 · eu-north-1]
         subgraph A[AZ A]
             PA[Public · 10.60.0.0/24]
             IA[Private · 10.60.16.0/20]
@@ -148,9 +148,9 @@ flowchart TB
     IGW --- PB
 ```
 
-The reusable VPC module and tests are merged. The accepted plan contains 15 Terraform-managed additions, no updates and no deletions. Automatic public IPv4 assignment is disabled; private subnets initially have no internet egress. No NAT gateways, VPC endpoints, Elastic IPs, compute or load balancers are in the accepted plan.
+The reusable VPC module is deployed. All 15 Terraform-managed resources passed independent acceptance with zero infrastructure drift. Automatic public IPv4 assignment is disabled; private subnets initially have no internet egress. No NAT gateways, VPC endpoints, Elastic IPs, compute or load balancers are in the accepted network deployment.
 
-**Deployment status:** VPC apply, EC2, ECS and EKS are not completed. Compute, workload connectivity and billable infrastructure require separate design, cost review and authorization.
+**Deployment status:** VPC deployed and independently verified. EC2, ECS and EKS remain planned. Compute, workload connectivity and billable infrastructure require separate design, cost review and authorization.
 
 ## Local access and development
 
@@ -218,13 +218,13 @@ Do not run this command blindly against the existing Compose reliability lab. It
 | Controlled automated pruning | [Acceptance](docs/acceptance/gitops/argocd-automated-pruning.md) |
 | Synchronization phases and hooks | [Acceptance](docs/acceptance/gitops/argocd-sync-waves-hooks.md) |
 | AWS Terraform foundation | [Acceptance](docs/acceptance/aws/aws-terraform-foundation.md) · [Terraform structure](infrastructure/terraform/README.md) |
-| AWS VPC implementation | [Protected PR #12](https://github.com/yeyintphyoo/devops-order-platform/pull/12) · [VPC module](infrastructure/terraform/modules/vpc/README.md) |
+| AWS VPC implementation | [Protected PR #12](https://github.com/yeyintphyoo/devops-order-platform/pull/12) · [VPC module](infrastructure/terraform/modules/vpc/README.md) · [Live acceptance](docs/acceptance/aws/aws-vpc-network.md) |
 
 The detailed Compose-era observations, test counts and operational cautions are preserved in the historical lab note rather than presented as today's runtime state. Private raw acceptance archives are maintained outside the repository.
 
 ## Next milestones: AWS migration and resilience
 
-1. Deploy and independently accept the reviewed VPC plan.
+1. **Completed:** Deploy and independently accept the AWS VPC.
 2. Provision authorized EC2 infrastructure with Terraform; configure Linux and self-managed Kubernetes with Ansible.
 3. Deploy and verify the application in the EC2 Kubernetes lab using a cloud-specific overlay.
 4. Evaluate ECS task definitions, services, ECR and AWS-native deployment.
