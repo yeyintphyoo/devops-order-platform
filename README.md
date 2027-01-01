@@ -16,7 +16,7 @@ The project evolves from Docker Compose to Kubernetes and then to AWS. Each mile
 | **Local Kubernetes** | Workload orchestration, Cilium networking, GitOps and security | Completed |
 | **AWS Terraform foundation** | Secure SSO authentication, protected CI, S3 remote state and native locking | Completed |
 | **AWS VPC** | Deployed two-AZ network with independent live acceptance | Completed |
-| **EC2 + self-managed Kubernetes** | Cloud compute, IAM, Ansible and Kubernetes operations | Planned |
+| **EC2 + self-managed Kubernetes** | Secure three-node EC2 infrastructure, followed by Ansible and Kubernetes operations | EC2 accepted; Kubernetes planned |
 | **Amazon ECS** | AWS-native container orchestration | Planned |
 | **Amazon EKS** | Managed Kubernetes and cloud-native GitOps | Planned |
 | **HA and resilience** | Measured failover, recovery, SLOs and disaster recovery | Planned |
@@ -58,7 +58,7 @@ The customer-facing frontend is a parallel development workstream; checkout and 
 | Continuous delivery | Argo CD, declarative Applications and restricted AppProjects |
 | Observability | Prometheus, Grafana, Loki, Tempo, Alloy, OpenTelemetry Collector, custom outbox exporter |
 | AWS infrastructure | Terraform, IAM Identity Center, temporary credentials, S3 remote state |
-| Future deployment platforms | EC2, Ansible, ECS, EKS |
+| Future application deployment platforms | Self-managed Kubernetes on EC2, ECS, EKS |
 
 ## Local Kubernetes accomplishments
 
@@ -150,7 +150,9 @@ flowchart TB
 
 The reusable VPC module is deployed. All 15 Terraform-managed resources passed independent acceptance with zero infrastructure drift. Automatic public IPv4 assignment is disabled; private subnets initially have no internet egress. No NAT gateways, VPC endpoints, Elastic IPs, compute or load balancers are in the accepted network deployment.
 
-**Deployment status:** VPC deployed and independently verified. EC2, ECS and EKS remain planned. Compute, workload connectivity and billable infrastructure require separate design, cost review and authorization.
+**Deployment status:** The VPC and three-node EC2 infrastructure are deployed and independently verified. Secure Systems Manager access, encrypted storage and private inter-node connectivity have been accepted. Self-managed Kubernetes, application migration, ECS and EKS remain planned. Additional billable infrastructure requires separate cost review and authorization.
+
+See the [AWS EC2 infrastructure acceptance](docs/acceptance/aws/aws-ec2-kubernetes-infrastructure.md).
 
 ## Local access and development
 
@@ -225,7 +227,7 @@ The detailed Compose-era observations, test counts and operational cautions are 
 ## Next milestones: AWS migration and resilience
 
 1. **Completed:** Deploy and independently accept the AWS VPC.
-2. Provision authorized EC2 infrastructure with Terraform; configure Linux and self-managed Kubernetes with Ansible.
+2. Configure Linux and self-managed Kubernetes with Ansible on the accepted three-node EC2 infrastructure (AWS-F05).
 3. Deploy and verify the application in the EC2 Kubernetes lab using a cloud-specific overlay.
 4. Evaluate ECS task definitions, services, ECR and AWS-native deployment.
 5. Deploy to EKS, integrate AWS-native storage/networking/IAM, and reconcile through Argo CD.

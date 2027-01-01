@@ -16,7 +16,7 @@
 | 02 | Local Kubernetes | Declarative workloads, orchestration, traffic routing, security, observability and GitOps | Achieved |
 | 03 | AWS foundations | SSO, Terraform CI, secure S3 state and locking | Achieved |
 | 04 | AWS VPC | Dedicated network across two Availability Zones | Achieved |
-| 05 | EC2 + self-managed Kubernetes | Repeatable cloud infrastructure and cluster administration with Terraform and Ansible | Planned |
+| 05 | EC2 + self-managed Kubernetes | Secure three-node EC2 infrastructure with Terraform, followed by Ansible-based cluster administration | EC2 accepted; Kubernetes planned |
 | 06 | Amazon ECS | AWS-native container orchestration and task/service management | Planned |
 | 07 | Amazon EKS | Managed Kubernetes control plane, AWS-native integrations and GitOps | Planned |
 | 08 | Production-style engineering | Measurable HA, recovery, security, cost controls and team ownership | Planned |
@@ -202,7 +202,7 @@ The same application and its verified event flow are reused; the deployment mech
 
 ### AWS-F04–F06: EC2 + self-managed Kubernetes
 
-1. Plan IAM instance roles, dedicated security groups, connectivity, EC2 sizing, disks and operating hours.
+1. **AWS-F04 — Complete technical acceptance:** EC2 sizing, encrypted gp3 storage, IAM instance roles, private connectivity, security groups, Systems Manager access and cost-controlled operations. See the [AWS EC2 infrastructure acceptance](../acceptance/aws/aws-ec2-kubernetes-infrastructure.md).
 2. Provision approved infrastructure via Terraform. Use Systems Manager where appropriate; avoid unrestricted SSH or public Kubernetes API exposure.
 3. Configure supported Linux nodes with Ansible; install and bootstrap Kubernetes using an explicitly selected distribution and supported CNI.
 4. Create a cloud-specific Kustomize overlay and storage/networking adapters. Do not blindly copy local Gateway addresses or local storage classes.
@@ -327,7 +327,7 @@ I started with a containerized FastAPI order platform to learn how business serv
 
 I went beyond basic deployment by testing synchronization, live-state drift, self-healing, pruning safeguards and lifecycle hooks in isolated labs, preserving the original workload resources. I established AWS authentication and Terraform CI with remote state locking, and deployed and independently accepted a cost-controlled VPC.
 
-The next chapter is to operate the same application on self-managed Kubernetes on EC2, compare it with ECS and then migrate the Kubernetes deployment to EKS. My longer-term goal is a production-style platform with measurable HA and resilience, repeatable recovery tests, clear ownership and a team contribution process.
+With the three-node EC2 infrastructure accepted, the next chapter is to install self-managed Kubernetes, migrate the same application, compare its operation with ECS and then migrate the Kubernetes deployment to EKS. My longer-term goal is a production-style platform with measurable HA and resilience, repeatable recovery tests, clear ownership and a team contribution process.
 
 **Engineering mindset:** build → deploy → observe → test failure → recover → document → improve.
 
