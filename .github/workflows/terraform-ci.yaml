@@ -52,6 +52,29 @@ jobs:
         working-directory: infrastructure/terraform/environments/aws-lab
         run: terraform validate -no-color
 
+      - name: Validate Ansible transfer module
+        run: |
+          set -euo pipefail
+
+          python3 infrastructure/terraform/modules/ssm-transfer/tests/check_scope.py
+
+          workspace=$(mktemp -d)
+          trap 'rm -rf "$workspace"' EXIT
+
+          cp -a infrastructure/terraform/modules/ssm-transfer/. "$workspace/"
+
+          cp infrastructure/terraform/environments/aws-lab/.terraform.lock.hcl \
+            "$workspace/.terraform.lock.hcl"
+
+          terraform -chdir="$workspace" init \
+            -backend=false \
+            -lockfile=readonly \
+            -input=false
+
+          terraform -chdir="$workspace" validate -no-color
+
+          terraform -chdir="$workspace" test -no-color
+
       - name: Run mocked security tests
         working-directory: infrastructure/terraform/environments/aws-lab
         run: terraform test -no-color
