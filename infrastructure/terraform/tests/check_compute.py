@@ -238,9 +238,18 @@ def verify(root):
             ("module", "network"),
             ("module", "ec2"),
             ("module", "ec2_access"),
+            ("module", "ansible_transfer"),
         ]),
         "Unexpected environment module scope",
     )
+
+    transfer = get_block(lab, "module", "ansible_transfer")
+    need(transfer, 'source = "../../modules/ssm-transfer"')
+    need(transfer, "count = var.enable_ansible_transfer ? 1 : 0")
+
+    transfer_activation = get_block(lab, "variable", "enable_ansible_transfer")
+    need(transfer_activation, "default = false")
+    need(transfer_activation, "type = bool")
 
     for name in ("ec2", "ec2_access"):
         module = get_block(lab, "module", name)
@@ -299,6 +308,8 @@ def negative_tests(root):
     iam = "modules/ec2-access/iam.tf"
     variables = "environments/aws-lab/compute_variables.tf"
     compute = "environments/aws-lab/compute.tf"
+    transfer = "environments/aws-lab/ansible_transfer.tf"
+    transfer_variables = "environments/aws-lab/ansible_transfer_variables.tf"
 
     mutations = [
         ("remove destruction protection", ec2,
@@ -328,6 +339,16 @@ def negative_tests(root):
          'instance_type = "t3.xlarge"'),
         ("allow dynamic AMI selection", compute,
          r"most_recent\s*=\s*false", "most_recent = true"),
+        ("introduce unauthorized environment module", transfer,
+         r"\Z", '\nmodule "unexpected" {\n  source = "../../modules/ec2"\n}\n'),
+        ("alter approved transfer module source", transfer,
+         r'source\s*=\s*"\.\./\.\./modules/ssm-transfer"',
+         'source = "../../modules/ec2"'),
+        ("bypass transfer activation gate", transfer,
+         r"count\s*=\s*var\.enable_ansible_transfer\s*\?\s*1\s*:\s*0",
+         "count = 1"),
+        ("activate transfer bucket by default", transfer_variables,
+         r"default\s*=\s*false", "default = true"),
     ]
 
     for name, relative, pattern, replacement in mutations:
